@@ -25,7 +25,7 @@ rook profile show <id>
 ```
 
 `profile add` writes the script, runs it against the agent to verify it, and
-corrects it. It may make several real target calls and costs Rook credits. It
+corrects it. It may make several real target calls and costs Agent Assurance credits. It
 may emit text despite `--json`; `--yes` (or `--allow` rules) permits its test
 calls without a prompt. With neither `--from` nor `--command`, it reads the
 material from stdin. If authoring stops after saving a profile but before
