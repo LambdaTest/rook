@@ -8,9 +8,11 @@ must not be treated as success.
 
 ## Completion and output
 
-Exit 0 means command completion, including a finished run with failed scenarios.
-Exit 1 covers failures; there are no separate authorization/budget exit codes.
-Check run verdicts as well as command status.
+Exit 0 means command completion. A finished `run` with a failed or compromised
+scenario exits 2; Unable to Verify alone does not. Exit 3 means sign-in is needed
+and exit 4 means credits ran out (`auth status` and `whoami` report signed-out
+with 1). Exit 1 covers every other failure. Check run verdicts as well as command
+status.
 
 Commands that emit JSON write one document to stdout and prose to stderr.
 `--verbose` writes text events to stderr, not a machine-readable event stream.

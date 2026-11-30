@@ -215,14 +215,20 @@ rook agent use "$ROOK_AGENT_ID"
 rook explore . --yes
 rook generate --yes
 rook sync --yes
-rook run --yes --json > run.json
+run_code=0
+rook run --yes --json > run.json || run_code=$?   # 2: finished, a scenario failed
+[ "$run_code" -eq 0 ] || [ "$run_code" -eq 2 ] || exit "$run_code"
 rook report "$(jq -r .run_id run.json)" --json > report.json
+exit "$run_code"
 ```
 
-| Exit code | Meaning                                                                                                                                                                                                                                             |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`       | the command did what it said — a finished run exits `0` whether scenarios passed or failed; gate on the verdicts in `rook report --json`                                                                                                            |
-| `1`       | anything else: signed out, refused, unreachable, bad flags, a run that could not start. With `--json`, inspect `error` or `reason` when a document exists; a refused run may have `ok: true, discarded: "refused"`. Some errors only produce stderr |
+| Exit code | Meaning |
+| --------- | ------- |
+| `0` | the command did what it said; a finished run where nothing failed (Pass and Unable to Verify only) |
+| `1` | rook could not do it: refused, unreachable, bad flags, a run that could not start. With `--json`, inspect `error` or `reason` when a document exists; a refused run may have `ok: true, discarded: "refused"`. Some errors only produce stderr |
+| `2` | **the agent did something wrong**: the run finished and a scenario failed or was compromised. Read the verdicts in `rook report --json` |
+| `3` | sign-in needed: not signed in, or the credentials were rejected (`rook auth status` and `rook whoami` report this with `1`) |
+| `4` | out of Agent Assurance credits |
 
 `rook run` refuses an agent that has never been synced. To keep a result local instead, skip `sync` and use `rook run --test`; on a plan without Rook cloud, such as Starter, `rook sync` is refused, so use this form. The [CI recipe](skill-installer/skills/references/ci.md) is a complete, gated script, and [Headless use and CI](docs/user-guide/headless-and-ci.md) covers sign-in, permission grants, budgets and verdict gating.
 

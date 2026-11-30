@@ -36,7 +36,7 @@ case('pass_without_optional_summary', passes=True, expect=['Pass: 2', 'Total cre
 
 case('compatible_newer_cli', version='0.1.2', passes=True, expect=['Pass: 2'])
 
-run = case('failed_scenario')
+run = case('failed_scenario', exit_code=2, expect=['Fail: 1', 'failed: criterion failed [SC-002]'])
 run['report']['totals']['passed'] = 1
 run['report']['totals']['failed'] = 1
 run['report']['totals']['pass_rate'] = 0.5
