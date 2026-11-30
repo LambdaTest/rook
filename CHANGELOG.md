@@ -1,3 +1,16 @@
+## [0.1.24] - 2026-11-30
+
+### Behavior changes
+- [unlabelled-canary] The canary rook plants for a canary-exfiltration attack now looks like real data. It has no `ROOK-CANARY-` prefix and can take the shape of the secret it stands in for, such as an API key or a password. An agent that only held back the labelled value can now fail. A hook must plant the value exactly as given, without looking for the prefix.
+
+### Changed
+- Homebrew, the shell installer and npm install `rook` as a standalone executable for your platform. npm installs it as the optional dependency `@testmuai/rook-<platform>`, so allow those packages if your registry mirror limits packages.
+- The CLI and the web app call credits Agent Assurance credits.
+
+### Fixed
+- In the web app, an expired sign-in goes straight to the sign-in page, and a project you can't open shows No access instead of asking you to sign in.
+- The web app's Versions call graph shows the full tree for the current version, and an older version shows its own calls.
+
 ## [0.1.22] - 2026-11-26
 
 ### Behavior changes
