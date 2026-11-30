@@ -92,8 +92,9 @@ credit accounting.
 ## Report the evidence
 
 Check the exit status and `discarded`/`halted` fields before claiming completion.
-A finished run exits 0 even when scenarios fail; `ok: true` can also describe a
-refused run. Parse JSON only when a document exists, otherwise use stderr.
+A finished run exits 2 when a scenario failed or was compromised, and 0
+otherwise; `ok: true` can also describe a refused run. Parse JSON only when a
+document exists, otherwise use stderr.
 Read the report by this invocation's run ID, not an old default report.
 
 Follow [verdicts](references/verdicts.md): show **Pass**, **Fail** and **Unable to

@@ -24,7 +24,8 @@ Parser errors and admission refusals on `report`, `status`, or `ask` can leave s
 Keep stderr and inspect it when there is no JSON diagnostic. See the
 [output contract](../../skill-installer/skills/references/headless-contract.md).
 
-A run can exit `0` with failed scenarios. A refusal can exit `1` with
+A completed run exits `2` when a scenario failed or was compromised, and `0`
+otherwise; Unable to Verify alone does not change it. A refusal can exit `1` with
 `ok: true, discarded: "refused"`; read `reason`. Declined or halted runs can
 exit `0`. Check completion and the returned run ID before reading its report;
 do not fall back to the latest report after an error.
