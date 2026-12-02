@@ -10,7 +10,7 @@ Three kinds of target:
 | Kind    | Give rook                      | Example                                                                                                    |
 | ------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | HTTP    | a curl                         | `curl http://127.0.0.1:9110/v1/triage -H 'content-type: application/json' -d '{"input":"look at T-1043"}'` |
-| command | a command line with `{{goal}}` | `claude -p "{{goal}}"`                                                                                     |
+| command | a command line with `{{goal}}` | `./bin/refund-agent "{{goal}}"`                                                                            |
 | MCP     | a tool on a declared server    | see `mcp.md`                                                                                               |
 
 ## Authoring headlessly
@@ -18,9 +18,9 @@ Three kinds of target:
 ```bash
 profile_src=$(mktemp)
 printf '%s\n' "curl http://127.0.0.1:9110/v1/triage -H 'content-type: application/json' -d '{\"input\":\"{{goal}}\"}'" > "$profile_src"
-rook profile add triage-http --from "$profile_src" --yes
+rook profile add triage-http --from "$profile_src"
 rm -f "$profile_src"
-rook profile add refund-cli --command 'claude -p "{{goal}}"' --yes
+rook profile add refund-cli --command './bin/refund-agent "{{goal}}"'
 rook profile test --goal "Say hello and nothing else."
 rook profile use <id>
 rook profile show <id>
@@ -28,8 +28,9 @@ rook profile show <id>
 
 `profile add` writes the script, runs it against the agent to verify it, and
 corrects it. It may make several real target calls and costs Agent Assurance credits. It
-may emit text despite `--json`; `--yes` (or `--allow` rules) permits its test
-calls without a prompt. With neither `--from` nor `--command`, it reads the
+may emit text despite `--json`. Headless, each target call it makes needs a
+grant: the refusal names the `--allow` rule, which you pass only once the user
+approves that call. With neither `--from` nor `--command`, it reads the
 material from stdin. If authoring stops after saving a profile but before
 verification, the CLI keeps it as **unverified**. Inspect the saved script and
 generated profile README, then use `rook profile test <id>` or

@@ -67,11 +67,14 @@ Use `error`, or `reason` when present. Translate remedy tokens with
 
 ## Grants and accounting
 
-`--allow 'bash(npm test)'` grants one call shape; repeat it for more grants or use
-`'bash(git *)@explore'` to scope a grant to one phase. `--yes` grants broadly for
-that command without changing stored settings. Existing deny policy still applies.
-Stored/session grants can authorize calls even when neither flag is present;
-omitting flags is not a read-only guarantee.
+`--allow 'bash(npm test)'` grants exactly that call: a rule without `*` matches
+only its own subject. Repeat the flag for more grants, or add `@<phase>` to
+scope one to a phase, as in `'bash(git status)@explore'`. A headless refusal
+names the rule that would cover the call; pass it only after the user approves
+it. Do not pass `--yes`, which approves every tool call for the command, and do
+not grant a wildcard on a program that can run others. Existing deny policy
+still applies. Stored grants in `~/.testmuai/rook/settings.json` can authorize
+calls even when no flag is present; omitting flags is not a read-only guarantee.
 
 Record reported spend when available. `profile add` may print no total. A change
 in `rook plan --json` balance reflects the whole account, possibly including
