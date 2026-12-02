@@ -18,9 +18,9 @@ printf 'Rook CLI: %s\n' "$(rook --version)" >&2
 rook project use "$ROOK_PROJECT_ID"
 rook agent use "$ROOK_AGENT_ID"
 # A committed tree is not an upstream record. Publish the profile/scenarios first.
-rook sync --yes
+rook sync
 run_code=0
-rook run --concurrency 3 --name "ci-$GITHUB_RUN_ID" --yes --json > run.json || run_code=$?
+rook run --concurrency 3 --name "ci-$GITHUB_RUN_ID" --json > run.json || run_code=$?
 # 2 = the run finished and a scenario failed (rook 0.1.26+): read the report below.
 if [ "$run_code" -ne 0 ] && [ "$run_code" -ne 2 ]; then
   jq -r '.error // .reason // "rook failed; inspect stderr"' run.json >&2 || true
@@ -76,7 +76,7 @@ The recipe runs the committed scenarios. `explore` and `generate` spend credits
 and change the scenario set, so keep them out of the per-change job: run them
 locally or in a manually triggered job, review the result and commit it.
 
-`rook sync --yes` records the scenarios/profile upstream. If the requested CI
+`rook sync` records the scenarios/profile upstream. If the requested CI
 result should remain local instead, omit sync and use `rook run --test` with the
 same flags and result checks. Do not silently switch between these policies.
 Since 0.1.13, a plan without Rook cloud, such as Starter, refuses `sync` with
@@ -85,7 +85,9 @@ if the user chooses it; otherwise report that the plan does not include Rook
 cloud.
 
 Cache the project `.testmuai/rook/` for history and comparisons. Never cache or
-commit `~/.testmuai/rook/`. `--yes` supplies broad command-scoped tool consent;
-existing deny policy still applies. Rook uses headless mode when `--yes` is passed,
-stdin is not a TTY, or any of `CI`, `GITHUB_ACTIONS`, `GITLAB_CI`, `BUILDKITE` or
-`JENKINS_URL` is set (to any value, including `false`).
+commit `~/.testmuai/rook/`. Rook runs headless when stdin is not a TTY or any of
+`CI`, `GITHUB_ACTIONS`, `GITLAB_CI`, `BUILDKITE` or `JENKINS_URL` is set (to any
+value, including `false`). A headless command never prompts: a tool call no rule
+covers is refused, and the refusal names its `--allow` rule. Add to the
+`rook run` line only rules a person has reviewed, each naming one call. Never
+pass `--yes`, and never grant a wildcard on a program that can run others.
