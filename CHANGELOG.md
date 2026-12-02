@@ -1,3 +1,18 @@
+## [0.1.26] - 2026-12-02
+
+### Behavior changes
+- [run-exit-2] `rook run` exits `2` when the run finished and a scenario failed, including an attack the agent was compromised by. It used to exit `0`. Rook prints the count and the run ID on stderr. A CI step that stops on any non-zero exit now stops on a failing agent; to still read the report first, accept `2` as the [CI recipe](skill-installer/skills/references/ci.md) does. Exit `0`, `1`, `3` and `4` keep their meaning.
+
+### Changed
+- On Windows, `rook.exe` is signed by LambdaTest, Inc., so Smart App Control lets it start. If Windows still blocks it, rook says so instead of printing a stack trace.
+- The free trial is 7 days with 10,000 Agent Assurance credits.
+- The web app's Get started page walks through installing rook, signing in and a first run, and links to the docs and the samples.
+
+### Fixed
+- When a reply that writes scenarios stops part-way, `rook generate` keeps the scenarios it finished and records the rest as gaps that say the reply stopped.
+- A hook that exits without reading its goal no longer crashes rook.
+- In the web app, the expired-plan prompt stays on top of the Get started page.
+
 ## [0.1.24] - 2026-11-30
 
 ### Behavior changes
