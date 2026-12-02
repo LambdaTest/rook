@@ -66,16 +66,16 @@ run['report']['clusters'] = [{'id': 'CL-01',
 
 case('refused_with_ok_true', exit_code=1, no_report=True, expect=['profile ahead of upstream'], run={'ok': True, 'discarded': 'refused', 'halted': False, 'credits': 0, 'reason': 'profile ahead of upstream'})
 
-case('declined', no_report=True, run={'ok': True, 'discarded': 'declined', 'halted': False, 'credits': 1.25, 'reason': 'declined'})
+case('declined', no_report=True, expect=['discarded: declined', 'without a completed suite'], run={'ok': True, 'discarded': 'declined', 'halted': False, 'credits': 1.25, 'reason': 'declined'})
 
-run = case('interrupted_with_report', no_report=True)
+run = case('interrupted_with_report', no_report=True, expect=['halted: true, reason: budget exhausted'])
 run['halted'] = True
 run['reason'] = 'budget exhausted'
 
 run = case('missing_run_id', no_report=True)
 del run['run_id']
 
-case('stale_report', report_id='R-old')
+case('stale_report', report_id='R-old', expect=['the report for R-fixture is missing, malformed or for another run'])
 
 case('wrong_nested_report', nested_report_id='R-old')
 
@@ -83,6 +83,8 @@ run = case('malformed_totals')
 del run['report']['totals']['failed']
 
 case('empty_stdout', exit_code=1, no_report=True, empty=True)
+
+case('empty_stdout_exit_0', no_report=True, empty=True, expect=['rook run exited 0 without a completed suite'])
 
 run = case('fractional_counts')
 run['report']['totals']['planned'] = 2.5
