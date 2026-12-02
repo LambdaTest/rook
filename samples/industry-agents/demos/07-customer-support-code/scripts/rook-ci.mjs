@@ -50,11 +50,15 @@ export async function copyNativeWorkspace(source, destination, overrideProject) 
 
 export function assessNativeRun(document, verdicts, requiredIds, cliExitCode) {
   const problems = [];
-  if (cliExitCode !== 0) problems.push(`Rook exited with status ${cliExitCode}`);
+  // Rook exits 2 when the run finished and a scenario failed. That run still has a
+  // report, so read its verdicts below; 1, 3 and 4 mean it did not run.
+  if (cliExitCode !== 0 && cliExitCode !== 2) problems.push(`Rook exited with status ${cliExitCode}`);
   if (document?.ok !== true || document.halted !== false || document.discarded) problems.push('Rook did not complete the requested run');
   if (!segment.test(document?.run_id ?? '') || !document?.report || document.report.run_id !== document.run_id) problems.push('Native run identity or report is missing');
   if (problems.length) return { allowed: false, problems };
   const selected = assessSelectedScenarios(document.report, verdicts, requiredIds);
+  // A run Rook marked as failed never passes this gate, even if the verdicts read here disagree.
+  if (cliExitCode === 2 && selected.allowed) return { allowed: false, problems: ['Rook exited with status 2, yet every selected scenario passed'] };
   return { allowed: selected.allowed, problems: selected.problems };
 }
 
