@@ -219,10 +219,13 @@ rook run --yes --json > run.json
 rook report "$(jq -r .run_id run.json)" --json > report.json
 ```
 
-| Exit code | Meaning                                                                                                                                                                                                                                             |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`       | the command did what it said — a finished run exits `0` whether scenarios passed or failed; gate on the verdicts in `rook report --json`                                                                                                            |
-| `1`       | anything else: signed out, refused, unreachable, bad flags, a run that could not start. With `--json`, inspect `error` or `reason` when a document exists; a refused run may have `ok: true, discarded: "refused"`. Some errors only produce stderr |
+| Exit code | Meaning                                                                                                                                                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`       | the command did what it said. For `rook run`, the run finished and no scenario failed; Unable to Verify is not a failure                                                                                                                              |
+| `1`       | anything else: refused, unreachable, bad flags, a run that could not start. With `--json`, inspect `error` or `reason` when a document exists; a refused run may have `ok: true, discarded: "refused"`. Some errors only produce stderr               |
+| `2`       | `rook run` finished and at least one scenario failed, including an attack the agent was compromised by (rook 0.1.26 and later; older versions exit `0`). Rook prints the count and the run ID on stderr; gate on the verdicts in `rook report --json` |
+| `3`       | sign-in needed: not signed in, or the session expired. `rook auth status` and `rook whoami` report this state and exit `1`                                                                                                                            |
+| `4`       | out of Agent Assurance credits                                                                                                                                                                                                                        |
 
 `rook run` refuses an agent that has never been synced. To keep a result local instead, skip `sync` and use `rook run --test`; on a plan without Rook cloud, such as Starter, `rook sync` is refused, so use this form. The [CI recipe](skill-installer/skills/references/ci.md) is a complete, gated script, and [Headless use and CI](docs/user-guide/headless-and-ci.md) covers sign-in, permission grants, budgets and verdict gating.
 

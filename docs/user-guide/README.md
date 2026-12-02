@@ -83,8 +83,9 @@ rook run --only SC-001 --concurrency 1 --yes --json
 ```
 
 Check the exit status, `discarded`, `halted`, and returned `run_id`. A completed
-run exits `0` even with failed scenarios. A declined or halted run can also
-exit `0`; do not describe it as a completed suite. Read the specific run ID:
+run exits `2` when a scenario failed (`0` before rook 0.1.26). A declined or
+halted run can exit `0`; do not describe it as a completed suite. Read the
+specific run ID:
 
 ```bash
 rook report <run-id> --json
