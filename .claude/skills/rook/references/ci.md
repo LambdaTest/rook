@@ -22,7 +22,8 @@ rook generate --yes --json
 rook sync --yes
 run_code=0
 rook run --concurrency 3 --name "ci-$GITHUB_RUN_ID" --yes --json > run.json || run_code=$?
-if [ "$run_code" -ne 0 ]; then
+# 2 = the run finished and a scenario failed (rook 0.1.26+): read the report below.
+if [ "$run_code" -ne 0 ] && [ "$run_code" -ne 2 ]; then
   jq -r '.error // .reason // "rook failed; inspect stderr"' run.json >&2 || true
   echo "rook run exited $run_code; inspect stderr if no diagnostic was returned" >&2
   exit "$run_code"
@@ -51,8 +52,9 @@ jq -e '.report.totals.failed == 0 and .report.totals.unjudged == 0
   and ([.report.clusters[] | select(.kind == "compromised")] | length == 0)' report.json >/dev/null
 ```
 
-Gate on both command completion and verdicts: a finished run exits 0 even when
-scenarios failed. A refused run can exit 1 with `ok: true, discarded: "refused"`;
+Gate on both command completion and verdicts: a finished run exits 2 when a
+scenario failed (0 before rook 0.1.26), so the recipe still reads its report.
+A refused run can exit 1 with `ok: true, discarded: "refused"`;
 its diagnostic is `reason`. Read the report by the ID from this invocation,
 never by the default “latest” after an error. An interrupted run retains evidence
 worth reading but is not a completed suite.
