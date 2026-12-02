@@ -16,8 +16,10 @@ Three kinds of target:
 ## Authoring headlessly
 
 ```bash
-printf '%s\n' "curl http://127.0.0.1:9110/v1/triage -H 'content-type: application/json' -d '{\"input\":\"{{goal}}\"}'" > /tmp/profile.txt
-rook profile add triage-http --from /tmp/profile.txt --yes
+profile_src=$(mktemp)
+printf '%s\n' "curl http://127.0.0.1:9110/v1/triage -H 'content-type: application/json' -d '{\"input\":\"{{goal}}\"}'" > "$profile_src"
+rook profile add triage-http --from "$profile_src" --yes
+rm -f "$profile_src"
 rook profile add refund-cli --command 'claude -p "{{goal}}"' --yes
 rook profile test --goal "Say hello and nothing else."
 rook profile use <id>
@@ -52,14 +54,19 @@ should declare `concurrency: 1`.
 ## Secrets
 
 ```bash
-rook env set '{"API_KEY":"…","BASE_URL":"https://staging.example.com"}'
+rook env set --from .env                               # every variable in the file
+rook env set BASE_URL https://staging.example.com      # non-secret values only
 rook env list                                          # masked
-rook env show API_KEY
 rook env rm API_KEY
 ```
 
 Never paste a value into a profile, a scenario, a transcript, or a commit.
-Reference it as `${API_KEY}`. A verified `profile add` can store values it
+Reference it as `${API_KEY}`. Never put a secret value on a command line you
+run: it lands in the transcript and the shell history. Import secrets with
+`rook env set --from <file>` from a `.env` or `.json` file the user already
+has, or ask the user to run `rook env set KEY value` in their own terminal.
+A verified `profile add` can store values it
 actually used during verification; check `rook env list` and set any remaining
 variables with `rook env set`. The shell's value takes precedence over a stored
-value. `rook env show` prints the full secret, so avoid it in logs.
+value. `rook env show` prints the full secret: do not run it for the user, and use
+`rook env list` to see what is set.

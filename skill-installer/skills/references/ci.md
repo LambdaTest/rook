@@ -1,9 +1,10 @@
 # In CI
 
-Requires bash, jq, the Rook CLI, a committed `.testmuai/rook/` tree containing
-`ROOK_AGENT_ID` and a selected, configured profile. Supply the profile's declared
-environment variables through CI secrets, alongside `LT_USERNAME`, `LT_ACCESS_KEY`
-and `ROOK_PROJECT_ID`. Rook signs in from `LT_USERNAME`/`LT_ACCESS_KEY` directly, ahead
+Requires bash, jq, the Rook CLI, and a committed `.testmuai/rook/` tree with the
+agent's scenarios and a selected, configured profile. Supply `ROOK_PROJECT_ID`,
+`ROOK_AGENT_ID` (the agent in that tree), `LT_USERNAME`, `LT_ACCESS_KEY` and the
+profile's declared environment variables through CI secrets or variables. Rook
+signs in from `LT_USERNAME`/`LT_ACCESS_KEY` directly, ahead
 of any stored sign-in, so the recipe needs no `rook login` step and the key never
 appears on a command line. Set `GITHUB_RUN_ID` to a job label outside GitHub Actions.
 A person must review the target, its real writes, credit spend and tool grants
@@ -16,8 +17,6 @@ set -euo pipefail
 printf 'Rook CLI: %s\n' "$(rook --version)" >&2
 rook project use "$ROOK_PROJECT_ID"
 rook agent use "$ROOK_AGENT_ID"
-rook explore . --yes
-rook generate --yes --json
 # A committed tree is not an upstream record. Publish the profile/scenarios first.
 rook sync --yes
 run_code=0
@@ -31,7 +30,11 @@ fi
 # A declined or interrupted run can exit 0; neither is a completed suite.
 jq -e '.ok == true and .discarded == null and .halted == false
   and (.run_id | type == "string" and length > 0)
-  and (.report | type == "object") and (.credits | type == "number")' run.json >/dev/null
+  and (.report | type == "object") and (.credits | type == "number")' run.json >/dev/null || {
+  jq -r '"discarded: \(.discarded // "no"), halted: \(.halted), reason: \(.reason // "none")"' run.json >&2 || true
+  echo "rook run exited $run_code without a completed suite; inspect stderr" >&2
+  exit 1
+}
 run_id=$(jq -er '.run_id' run.json)
 rook report "$run_id" --json > report.json
 # Missing/malformed counts or a mismatched report must not become a green build.
@@ -41,7 +44,10 @@ jq -e --arg id "$run_id" '.run_id == $id and .report.run_id == $id
     .unjudged, .not_run, .unrunnable] | all(.[]; type == "number" and . >= 0 and floor == .))
   and (.report.totals | .planned == (.executed + .not_run)
     and .executed == (.passed + .failed + .unverifiable + .unjudged))
-  and (.report.clusters | type == "array")' report.json >/dev/null
+  and (.report.clusters | type == "array")' report.json >/dev/null || {
+  echo "the report for $run_id is missing, malformed or for another run; inspect report.json" >&2
+  exit 1
+}
 jq -r '.report.totals | "Pass: \(.passed) · Fail: \(.failed) · Unable to Verify: \(.unverifiable)",
   "Unjudged: \(.unjudged) · Not run: \(.not_run) · Unrunnable: \(.unrunnable)"' report.json
 jq -r '"Total credits: \(.credits)"' run.json
@@ -65,6 +71,10 @@ per-criterion evidence, read the verdicts under the returned run directory as
 shown in `verdicts.md`. Unrunnable scenarios are printed as an assurance gap;
 this recipe does not fail on that gap alone. Optional summary fields are not
 required for the gate.
+
+The recipe runs the committed scenarios. `explore` and `generate` spend credits
+and change the scenario set, so keep them out of the per-change job: run them
+locally or in a manually triggered job, review the result and commit it.
 
 `rook sync --yes` records the scenarios/profile upstream. If the requested CI
 result should remain local instead, omit sync and use `rook run --test` with the
