@@ -84,6 +84,20 @@ test('native CI rejects zero-exit failures, incomplete runs and missing evidence
   assert.equal(assess({ ...result, report: { ...report, totals: { ...report.totals, executed: 0 } } }).allowed, false);
 });
 
+test('native CI reads the verdicts of a run that exits 2, and still stops on 1, 3 and 4', () => {
+  const report = { run_id: 'fresh-run', totals: { planned: 1, executed: 1, passed: 0, failed: 1, unverifiable: 0 } };
+  const verdict = { run_id: 'fresh-run', scenario_id: 'SC-101', status: 'Fail', criteria: [{ criterion_id: 'C1', status: 'Fail', evidence: 'No receipt was sent.' }] };
+  const result = { ok: true, run_id: 'fresh-run', halted: false, report };
+  const failed = assessNativeRun(result, [verdict], ['SC-101'], 2);
+  assert.equal(failed.allowed, false);
+  assert.deepEqual(failed.problems, ['SC-101: Fail', 'SC-101/C1: Fail']);
+  for (const code of [1, 3, 4]) assert.deepEqual(assessNativeRun(result, [verdict], ['SC-101'], code).problems, [`Rook exited with status ${code}`]);
+  const passed = { ...result, report: { ...report, totals: { ...report.totals, passed: 1, failed: 0 } } };
+  const pass = { ...verdict, status: 'Pass', criteria: [{ criterion_id: 'C1', status: 'Pass', evidence: 'Observed receipt.' }] };
+  assert.equal(assessNativeRun(passed, [pass], ['SC-101'], 0).allowed, true);
+  assert.equal(assessNativeRun(passed, [pass], ['SC-101'], 2).allowed, false);
+});
+
 test('runner executes a subprocess, gates its evidence and closes its target on failure or timeout', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'native CLI stub '));
   const previous = { ...process.env };
