@@ -8,8 +8,11 @@ must not be treated as success.
 
 ## Completion and output
 
-Exit 0 means command completion, including a finished run with failed scenarios.
-Exit 1 covers failures; there are no separate authorization/budget exit codes.
+Exit 0 means command completion. A finished `rook run` exits 2 when a scenario
+failed, including a compromised attack (0 before rook 0.1.26). Exit 3 means
+sign-in is needed (`auth status` and `whoami` report it with exit 1), exit 4
+means the account is out of Agent Assurance credits, and exit 1 covers every
+other failure.
 Check run verdicts as well as command status.
 
 Commands that emit JSON write one document to stdout and prose to stderr.
