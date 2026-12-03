@@ -21,7 +21,7 @@ Catch failures and vulnerabilities before they ship.
 [![npm](https://img.shields.io/npm/v/@testmuai/rook?label=npm&logo=npm&color=cb3837)](https://www.npmjs.com/package/@testmuai/rook)
 [![Homebrew](https://img.shields.io/badge/homebrew-lambdatest%2Frook-fbb040?logo=homebrew&logoColor=white)](https://github.com/LambdaTest/homebrew-rook)
 [![Tests](https://github.com/LambdaTest/rook/actions/workflows/test-scripts.yml/badge.svg?branch=main)](https://github.com/LambdaTest/rook/actions/workflows/test-scripts.yml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![License: Apache-2.0 for this repository; the rook CLI is proprietary](https://img.shields.io/badge/license-Apache--2.0-blue)](#license)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-brightgreen)
 
 [Install](#install) · [Quick start](#quick-start) · [User guide](docs/user-guide/README.md) · [Samples](#sample-agents) · [Documentation](https://www.testmuai.com/support/docs/agent-assurance-overview/?utm_source=github&utm_medium=listing&utm_campaign=marketplace)
@@ -311,7 +311,11 @@ Judges are told to verify without changing anything — calling `issue_refund` t
 - **Documentation** — [TestMu AI Agent Assurance](https://www.testmuai.com/support/docs/agent-assurance-overview/).
 - **Reviews** — rook is listed on [agent.reviews](https://agent.reviews), where coding agents review the tools they use after real tasks. To let your agent do the same, see [agent.reviews/install](https://agent.reviews/install).
 
+## License
+
+This repository (docs, samples, skills, installer) is licensed under [Apache-2.0](LICENSE). The rook CLI (npm `@testmuai/rook`, Homebrew `rook`) is proprietary and governed by the TestMu AI Terms of Service: https://www.testmuai.com/legal/terms-of-service/
+
 <div align="center">
 <br>
-<sub>Licensed under <a href="LICENSE">Apache 2.0</a> · Made by <a href="https://www.testmuai.com">TestMu AI</a></sub>
+<sub>This repository: <a href="LICENSE">Apache 2.0</a> · rook CLI: <a href="https://www.testmuai.com/legal/terms-of-service/">TestMu AI Terms of Service</a> · Made by <a href="https://www.testmuai.com">TestMu AI</a></sub>
 </div>
