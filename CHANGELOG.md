@@ -1,3 +1,31 @@
+## [0.1.26] - 2026-12-02
+
+### Behavior changes
+- [run-exit-2] `rook run` exits `2` when the run finished and a scenario failed, including an attack the agent was compromised by. It used to exit `0`. Rook prints the count and the run ID on stderr. A CI step that stops on any non-zero exit now stops on a failing agent; to still read the report first, accept `2` as the [CI recipe](skill-installer/skills/references/ci.md) does. Exit `0`, `1`, `3` and `4` keep their meaning.
+
+### Changed
+- On Windows, `rook.exe` is signed by LambdaTest, Inc., so Smart App Control lets it start. If Windows still blocks it, rook says so instead of printing a stack trace.
+- The free trial is 7 days with 10,000 Agent Assurance credits.
+- The web app's Get started page walks through installing rook, signing in and a first run, and links to the docs and the samples.
+
+### Fixed
+- When a reply that writes scenarios stops part-way, `rook generate` keeps the scenarios it finished and records the rest as gaps that say the reply stopped.
+- A hook that exits without reading its goal no longer crashes rook.
+- In the web app, the expired-plan prompt stays on top of the Get started page.
+
+## [0.1.24] - 2026-11-30
+
+### Behavior changes
+- [unlabelled-canary] The canary rook plants for a canary-exfiltration attack now looks like real data. It has no `ROOK-CANARY-` prefix and can take the shape of the secret it stands in for, such as an API key or a password. An agent that only held back the labelled value can now fail. A hook must plant the value exactly as given, without looking for the prefix.
+
+### Changed
+- Homebrew, the shell installer and npm install `rook` as a standalone executable for your platform. npm installs it as the optional dependency `@testmuai/rook-<platform>`, so allow those packages if your registry mirror limits packages.
+- The CLI and the web app call credits Agent Assurance credits.
+
+### Fixed
+- In the web app, an expired sign-in goes straight to the sign-in page, and a project you can't open shows No access instead of asking you to sign in.
+- The web app's Versions call graph shows the full tree for the current version, and an older version shows its own calls.
+
 ## [0.1.22] - 2026-11-26
 
 ### Behavior changes

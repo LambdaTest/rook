@@ -8,11 +8,12 @@ must not be treated as success.
 
 ## Completion and output
 
-Exit 0 means command completion. A finished `run` with a failed or compromised
-scenario exits 2; Unable to Verify alone does not. Exit 3 means sign-in is needed
-and exit 4 means credits ran out (`auth status` and `whoami` report signed-out
-with 1). Exit 1 covers every other failure. Check run verdicts as well as command
-status.
+Exit 0 means command completion. A finished `rook run` exits 2 when a scenario
+failed, including a compromised attack (0 before rook 0.1.26). Exit 3 means
+sign-in is needed (`auth status` and `whoami` report it with exit 1), exit 4
+means the account is out of Agent Assurance credits, and exit 1 covers every
+other failure.
+Check run verdicts as well as command status.
 
 Commands that emit JSON write one document to stdout and prose to stderr.
 `--verbose` writes text events to stderr, not a machine-readable event stream.
@@ -66,11 +67,14 @@ Use `error`, or `reason` when present. Translate remedy tokens with
 
 ## Grants and accounting
 
-`--allow 'bash(npm test)'` grants one call shape; repeat it for more grants or use
-`'bash(git *)@explore'` to scope a grant to one phase. `--yes` grants broadly for
-that command without changing stored settings. Existing deny policy still applies.
-Stored/session grants can authorize calls even when neither flag is present;
-omitting flags is not a read-only guarantee.
+`--allow 'bash(npm test)'` grants exactly that call: a rule without `*` matches
+only its own subject. Repeat the flag for more grants, or add `@<phase>` to
+scope one to a phase, as in `'bash(git status)@explore'`. A headless refusal
+names the rule that would cover the call; pass it only after the user approves
+it. Do not pass `--yes`, which approves every tool call for the command, and do
+not grant a wildcard on a program that can run others. Existing deny policy
+still applies. Stored grants in `~/.testmuai/rook/settings.json` can authorize
+calls even when no flag is present; omitting flags is not a read-only guarantee.
 
 Record reported spend when available. `profile add` may print no total. A change
 in `rook plan --json` balance reflects the whole account, possibly including

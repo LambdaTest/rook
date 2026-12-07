@@ -41,7 +41,7 @@ from `ok: true` or from an old report on disk.
 | `remedy: plan_required`     | the org has no active Agent Assurance plan (none, an ended free trial or an expired subscription), whatever its credit balance — nothing ran or was charged; tell the user the plan does not include Rook, and for plan options point to [TestMu AI pricing](https://www.testmuai.com/pricing/), not to the trial or billing link the refusal names |
 | `remedy: upgrade_plan`      | the plan has no Rook cloud (such as Starter) — sync, cloud project status and recording runs on Rook cloud are refused; keep work local with `rook run --test`, or tell the user the plan does not include Rook cloud |
 | `remedy: reconcile`         | this agent has diverged from upstream — `rook sync`                                                                                |
-| `remedy: update`            | this version is too old to be served — announce that `rook update` may install a newer version, then recheck skill compatibility   |
+| `remedy: update`            | this version is too old to be served — `rook update` installs a newer version; run it only with the user's authorization, then recheck skill compatibility |
 | `remedy: report`            | a client bug — file an issue with `rook export logs` attached                                                                      |
 | no active agent             | `rook agent use <id>` after `rook explore`                                                                                         |
 | no project selected         | `rook project use <id>` or `rook project create <name>`                                                                            |

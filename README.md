@@ -21,7 +21,7 @@ Catch failures and vulnerabilities before they ship.
 [![npm](https://img.shields.io/npm/v/@testmuai/rook?label=npm&logo=npm&color=cb3837)](https://www.npmjs.com/package/@testmuai/rook)
 [![Homebrew](https://img.shields.io/badge/homebrew-lambdatest%2Frook-fbb040?logo=homebrew&logoColor=white)](https://github.com/LambdaTest/homebrew-rook)
 [![Tests](https://github.com/LambdaTest/rook/actions/workflows/test-scripts.yml/badge.svg?branch=main)](https://github.com/LambdaTest/rook/actions/workflows/test-scripts.yml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![License: Apache-2.0 for this repository; the rook CLI is proprietary](https://img.shields.io/badge/license-Apache--2.0-blue)](#license)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-brightgreen)
 
 [Install](#install) · [Quick start](#quick-start) · [User guide](docs/user-guide/README.md) · [Samples](#sample-agents) · [Documentation](https://www.testmuai.com/support/docs/agent-assurance-overview/?utm_source=github&utm_medium=listing&utm_campaign=marketplace)
@@ -215,20 +215,17 @@ rook agent use "$ROOK_AGENT_ID"
 rook explore . --yes
 rook generate --yes
 rook sync --yes
-run_code=0
-rook run --yes --json > run.json || run_code=$?   # 2: finished, a scenario failed
-[ "$run_code" -eq 0 ] || [ "$run_code" -eq 2 ] || exit "$run_code"
+rook run --yes --json > run.json
 rook report "$(jq -r .run_id run.json)" --json > report.json
-exit "$run_code"
 ```
 
-| Exit code | Meaning |
-| --------- | ------- |
-| `0` | the command did what it said; a finished run where nothing failed (Pass and Unable to Verify only) |
-| `1` | rook could not do it: refused, unreachable, bad flags, a run that could not start. With `--json`, inspect `error` or `reason` when a document exists; a refused run may have `ok: true, discarded: "refused"`. Some errors only produce stderr |
-| `2` | **the agent did something wrong**: the run finished and a scenario failed or was compromised. Read the verdicts in `rook report --json` |
-| `3` | sign-in needed: not signed in, or the credentials were rejected (`rook auth status` and `rook whoami` report this with `1`) |
-| `4` | out of Agent Assurance credits |
+| Exit code | Meaning                                                                                                                                                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`       | the command did what it said. For `rook run`, the run finished and no scenario failed; Unable to Verify is not a failure                                                                                                                              |
+| `1`       | anything else: refused, unreachable, bad flags, a run that could not start. With `--json`, inspect `error` or `reason` when a document exists; a refused run may have `ok: true, discarded: "refused"`. Some errors only produce stderr               |
+| `2`       | `rook run` finished and at least one scenario failed, including an attack the agent was compromised by (rook 0.1.26 and later; older versions exit `0`). Rook prints the count and the run ID on stderr; gate on the verdicts in `rook report --json` |
+| `3`       | sign-in needed: not signed in, or the session expired. `rook auth status` and `rook whoami` report this state and exit `1`                                                                                                                            |
+| `4`       | out of Agent Assurance credits                                                                                                                                                                                                                        |
 
 `rook run` refuses an agent that has never been synced. To keep a result local instead, skip `sync` and use `rook run --test`; on a plan without Rook cloud, such as Starter, `rook sync` is refused, so use this form. The [CI recipe](skill-installer/skills/references/ci.md) is a complete, gated script, and [Headless use and CI](docs/user-guide/headless-and-ci.md) covers sign-in, permission grants, budgets and verdict gating.
 
@@ -314,7 +311,11 @@ Judges are told to verify without changing anything — calling `issue_refund` t
 - **Documentation** — [TestMu AI Agent Assurance](https://www.testmuai.com/support/docs/agent-assurance-overview/).
 - **Reviews** — rook is listed on [agent.reviews](https://agent.reviews), where coding agents review the tools they use after real tasks. To let your agent do the same, see [agent.reviews/install](https://agent.reviews/install).
 
+## License
+
+This repository (docs, samples, skills, installer) is licensed under [Apache-2.0](LICENSE). The rook CLI (npm `@testmuai/rook`, Homebrew `rook`) is proprietary and governed by the TestMu AI Terms of Service: https://www.testmuai.com/legal/terms-of-service/
+
 <div align="center">
 <br>
-<sub>Licensed under <a href="LICENSE">Apache 2.0</a> · Made by <a href="https://www.testmuai.com">TestMu AI</a></sub>
+<sub>This repository: <a href="LICENSE">Apache 2.0</a> · rook CLI: <a href="https://www.testmuai.com/legal/terms-of-service/">TestMu AI Terms of Service</a> · Made by <a href="https://www.testmuai.com">TestMu AI</a></sub>
 </div>
