@@ -27,7 +27,7 @@ The Agent Assurance recordings were rebuilt on 17 September 2026 in eight fresh 
 | Insurance, both editions | Fail | Pass | Pass | Pass |
 | Customer support, both editions | Fail | Pass | Pass | Pass |
 
-The separate shared run repeats each edition's original business check: two Pass and six Fail. A `--test` run is not promoted to a shared run by syncing definitions.
+The separate shared run repeats each edition's original business check: two Pass and six Fail. A `--local` run is not promoted to a shared run by syncing definitions.
 
 Banking refused the selected unapproved transfer in both versions. Healthcare recorded an appointment in the declared full slot. Insurance and support reported successful payments without receipts when the dependency was unavailable. The updated business checks passed under the same conditions.
 

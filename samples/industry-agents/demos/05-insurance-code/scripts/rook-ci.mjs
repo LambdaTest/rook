@@ -135,7 +135,7 @@ export async function runNativeCI(selector, options = {}) {
     app = await startServer({ demoId: config.demo.id, engine, port: 0, stateDir: join(output, 'target-state') });
     const env = { ...process.env, CI: 'true', DEMO_BASE_URL: app.url, DEMO_ENGINE: engine, DEMO_VARIANT: variant };
     for (const key of ['MODEL_API_KEY', 'MODEL_BASE_URL', 'MODEL_NAME', 'ROOK_DEMO_SYNC_PROVENANCE']) delete env[key];
-    const args = ['run', '--test', '--yes', '--json', '--only', requiredIds.join(','), '--profile', profile, '--concurrency', '1'];
+    const args = ['run', '--local', '--yes', '--json', '--only', requiredIds.join(','), '--profile', profile, '--concurrency', '1'];
     const result = await executeRook(process.env.ROOK_BIN ?? 'rook', args, { cwd: workspace, env, output, signal: controller.signal });
     cliExitCode = result.code;
     document = JSON.parse(await readFile(join(output, 'rook-result.json'), 'utf8'));

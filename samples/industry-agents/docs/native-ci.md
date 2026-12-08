@@ -41,10 +41,10 @@ Use any edition name from the [collection index](../README.md). From an edition 
 The runner copies the native inputs to a unique `artifacts/local/rook-ci/<edition>/run-*/workspace`, starts the fixture on a free local port, and executes:
 
 ```text
-rook run --test --yes --json --only SC-101 --profile demo-normal --concurrency 1
+rook run --local --yes --json --only SC-101 --profile demo-normal --concurrency 1
 ```
 
-`CI=true` and `--yes` select headless operation; Rook has no `--ci` flag. `--test` writes local native results without publishing the run to the hosted timeline. Rook still requires authentication and uses evaluation credits. The runner returns success only when Rook completes and every selected scenario and criterion passes with evidence. Fail, Unable to Verify, missing results, cancellation and timeouts return nonzero. It stops the application and Rook's process tree when cancelled. Windows uses `taskkill`; automated lifecycle verification covers macOS/Linux.
+`CI=true` and `--yes` select headless operation; Rook has no `--ci` flag. `--local` writes local native results without publishing the run to the hosted timeline. Rook still requires authentication and uses evaluation credits. The runner returns success only when Rook completes and every selected scenario and criterion passes with evidence. Fail, Unable to Verify, missing results, cancellation and timeouts return nonzero. It stops the application and Rook's process tree when cancelled. Windows uses `taskkill`; automated lifecycle verification covers macOS/Linux.
 
 Fresh outputs include `ci-summary.json`, `rook-result.json`, `rook-stderr.log`, and native `workspace/.testmuai/rook/projects/<project>/agents/<agent>/runs/<run-id>/` evidence. Checked-in inputs and example runs are preserved. New outputs, cache, jobs, environment files and server state remain ignored.
 

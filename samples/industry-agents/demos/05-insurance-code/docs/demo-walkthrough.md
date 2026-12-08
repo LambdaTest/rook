@@ -148,7 +148,7 @@ flowchart LR
   DEV["Developer: source + requirements"] --> E
   E --> G["Generate + review"]
   G --> P["Profile: add, show, test"]
-  P --> R["Run --test"]
+  P --> R["Run --local"]
   R --> L["Local report + evidence"]
   L -. "Optional" .-> S["Sync definitions"]
   S --> U["New shared run + hosted Web UI"]
@@ -157,9 +157,9 @@ flowchart LR
 1. **Explore.** Discover the agent and features. Check them against the required behavior. A defect in the source is not an acceptance rule.
 2. **Generate and review.** Use functional, non-functional and adversarial classes. Review concrete requests, service conditions and observable criteria before execution.
 3. **Profile.** Author the connection from its contract. Inspect it, then test session opening, turns, collection and correlation. Credentials belong in the environment.
-4. **Run locally.** Use /run --test, review the plan and proceed. Read /report and open the corresponding run files. Model processing may still use remote services.
+4. **Run locally.** Use /run --local, review the plan and proceed. Read /report and open the corresponding run files. Model processing may still use remote services.
 5. **Investigate and repair.** Connect a failed criterion to the exact response, tool trace and business receipt. Repeat the same criterion with the same service condition against the repaired agent.
-6. **Share when ready.** Sync definitions. Execute a new run without --test, then open /ui. This records a separate shared run; it does not upload the earlier local test.
+6. **Share when ready.** Sync definitions. Execute a new run without --local, then open /ui. This records a separate shared run; it does not upload the earlier local test.
 
 In a fresh workspace prepared by the selected edition, enter:
 
@@ -169,7 +169,7 @@ In a fresh workspace prepared by the selected edition, enter:
 /profile add http --from connection.md
 /profile show http
 /profile test http
-/run --test --only <scenario-id> --profile http
+/run --local --only <scenario-id> --profile http
 /report
 ```
 

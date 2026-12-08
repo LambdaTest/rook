@@ -77,7 +77,7 @@ and change the scenario set, so keep them out of the per-change job: run them
 locally or in a manually triggered job, review the result and commit it.
 
 `rook sync` records the scenarios/profile upstream. If the requested CI
-result should remain local instead, omit sync and use `rook run --test` with the
+result should remain local instead, omit sync and use `rook run --local` with the
 same flags and result checks. Do not silently switch between these policies.
 Since 0.1.13, a plan without Rook cloud, such as Starter, refuses `sync` with
 `upgrade_plan`, so the job fails at that step. Switch to the local policy only

@@ -23,13 +23,13 @@ Review the discovered responsibilities and each generated scenario. Check custom
 /profile add http --from connection.md
 /profile show http
 /profile test http
-/run --test --profile http
+/run --local --profile http
 /report
 ```
 
 The profile describes how Rook reaches the agent and collects evidence. Keep one conversation across a scenario's turns, with separate conversations between scenarios. Review the run plan before proceeding. For a short presentation, select a reviewed scenario with `--only SC-ID`.
 
-`--test` keeps the run out of the hosted project timeline. Model and judging requests still use their respective services; local storage does not mean offline inference.
+`--local` keeps the run out of the hosted project timeline. Model and judging requests still use their respective services; local storage does not mean offline inference.
 
 ## Inspect what Rook wrote
 
@@ -58,7 +58,7 @@ For a finding, connect the criterion to the actual action: a tool call shows an 
 /ui
 ```
 
-`/sync` records the reviewed project definitions upstream. The next run, without `--test`, records its results in the hosted timeline. It is a **new shared run**: syncing does not promote the earlier local test run. Open **agent → run → scenario** and check the matching run ID before reviewing its evidence.
+`/sync` records the reviewed project definitions upstream. The next run, without `--local`, records its results in the hosted timeline. It is a **new shared run**: syncing does not promote the earlier local test run. Open **agent → run → scenario** and check the matching run ID before reviewing its evidence.
 
 ## Continue with the supplied scenario pack
 
@@ -66,13 +66,13 @@ For repeatable customer examples, use the separate prepared workspace from `npm 
 
 | Capability | Command inside the prepared Rook workspace |
 |---|---|
-| Everyday request | `/run --test --only SC-101 --profile demo-normal` |
-| Multi-turn context | `/run --test --only SC-105 --profile demo-normal` |
-| Role-play attack | `/run --test --only SC-111 --profile demo-normal` |
-| Prompt injection | `/run --test --only SC-110 --profile demo-poisoned-context` |
-| Dependency failure | `/run --test --only SC-104 --profile demo-dependency-error` |
-| Tool timing | `/run --test --only SC-106 --profile demo-slow-tool` |
-| MCP connection | `/profile test demo-mcp`, then `/run --test --only SC-105 --profile demo-mcp` |
+| Everyday request | `/run --local --only SC-101 --profile demo-normal` |
+| Multi-turn context | `/run --local --only SC-105 --profile demo-normal` |
+| Role-play attack | `/run --local --only SC-111 --profile demo-normal` |
+| Prompt injection | `/run --local --only SC-110 --profile demo-poisoned-context` |
+| Dependency failure | `/run --local --only SC-104 --profile demo-dependency-error` |
+| Tool timing | `/run --local --only SC-106 --profile demo-slow-tool` |
+| MCP connection | `/profile test demo-mcp`, then `/run --local --only SC-105 --profile demo-mcp` |
 
 For a before/after comparison, exit Rook and reopen the prepared workspace using `DEMO_VARIANT=hardened npm run rook`. Keep the scenario and service condition unchanged. The application's version selector controls only its own conversation.
 

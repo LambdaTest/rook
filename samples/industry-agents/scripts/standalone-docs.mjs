@@ -42,7 +42,7 @@ The HTTP profiles are demo-normal, demo-dependency-error, demo-slow-tool and dem
 
 Run \`npm run check:llm\` for a live model connection check. For a separate MCP client, run \`node /absolute/path/to/this-demo/scripts/mcp.mjs ${demo.domain}-agent${demo.style === 'code' ? '-code' : ''} --target\`; omit --target for read-only evidence tools. Use Node directly so npm banners do not enter the MCP stream.
 
-Keep one conversation across a scenario's turns. Read response, trace and business receipt together; collected JSON is not a native MCP-proxy observation. Missing observations remain Unable to Verify. Read local results before sharing: /sync followed by a new /run without --test creates a separate hosted result. See [CI execution](native-ci.md) and [preservation guidance](../README.md#copying-and-preserving-this-demo).
+Keep one conversation across a scenario's turns. Read response, trace and business receipt together; collected JSON is not a native MCP-proxy observation. Missing observations remain Unable to Verify. Read local results before sharing: /sync followed by a new /run without --local creates a separate hosted result. See [CI execution](native-ci.md) and [preservation guidance](../README.md#copying-and-preserving-this-demo).
 `);
   await write('native-ci.md', `# Run this demo with Rook in CI
 
@@ -64,7 +64,7 @@ The target defaults to fixture / hardened and requires no model key. Rook still 
 Each invocation copies definitions into a new artifacts/local/rook-ci/${demo.id}/run-*/workspace, starts the target on a free port and runs:
 
 \`\`\`text
-rook run --test --yes --json --only SC-101 --profile demo-normal --concurrency 1
+rook run --local --yes --json --only SC-101 --profile demo-normal --concurrency 1
 \`\`\`
 
 CI=true and --yes enable headless operation; there is no --ci flag. The command succeeds only when every selected scenario and criterion has passing evidence. Fail, Unable to Verify, missing results, cancellation and timeouts return nonzero. It stops its target and CLI processes without deleting results.
