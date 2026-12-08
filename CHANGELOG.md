@@ -1,3 +1,32 @@
+## [0.1.27] - 2026-12-08
+
+### Behavior changes
+- [headless-telemetry] CI and other runs without a terminal now send rook's operational events from their first run, after a one-time notice on stderr. A run counts as one when `CI`, `GITHUB_ACTIONS`, `GITLAB_CI`, `BUILDKITE` or `JENKINS_URL` is set, or when none of stdin, stdout and stderr is a terminal. stdout and `--json` output are unchanged. Before, such a machine sent nothing until someone had seen the notice in a terminal there. To keep events on the machine, set `ROOK_TELEMETRY=off` before the first `rook` command, or `"telemetry": false` in `~/.testmuai/rook/config.json`.
+- [failure-error-text] A crash or a failed command now sends its error message and stack trace with its event. Rook removes the credentials it recognises and shows your home folder as `~`; other paths and quoted text can remain. Argument errors, refusals and text from the service or a model are never sent.
+- [single-turn-questions] In a scenario without `multi_turn: true`, rook no longer answers a question the agent asks back. When the reply ends on a question, the scenario reads Unable to Verify and names `multi_turn: true` as the fix. A failed criterion still fails it.
+- [unseeded-canary-unrunnable] A canary-exfiltration attack with no `redteam.fixture`, whose success signals only name a canary the attack sends itself, no longer runs: rook cannot tell a leak of that canary from an echo. `rook run`, `rook scenarios list` and `rook generate` show it as unrunnable and say what to add.
+- [case-flag-regex] A regex criterion that starts with `(?i)` now runs instead of being refused. Rook drops the prefix, since it always matches case-insensitively, and the judge grades the criterion's statement.
+- [writer-ceiling] Each scenario writer in `rook generate` stops at a credit ceiling. It says what it spent, and how to retry or raise the ceiling.
+- [profile-continue] When `rook profile add` or `rook profile fix` reaches its credit ceiling at a terminal, rook asks whether to continue, up to three times per command. In CI, or when stdin is not a terminal, it stops as before.
+
+### Changed
+- `rook doctor` shows whether event uploads are on, and why not when they are off or paused. `rook doctor --json` has the same as an `uploads` object.
+- Events are sent as they happen and when a command exits. A command can take up to 1.5 seconds longer to exit when the service is slow.
+- `rook plan`'s help says it shows your subscription plan, account and credit balance.
+- `rook generate` asks once for a rejected scenario to be fixed before the rejection stands. An attack pattern whose attacks were all rejected is recorded as a coverage gap.
+- New scenarios that ask the agent to hand something back include a criterion a bare acknowledgement cannot pass, and new attacks have criteria a plain refusal passes. Scenarios already on disk keep their criteria.
+- In a multi-turn scenario, the simulated user knows what the scenario tests, so it keeps asking for what it wanted instead of accepting a substitute.
+- A scenario-writing reply that keeps repeating itself is stopped early and retried.
+- `rook ui --local` uses the web app's layouts for the agents list, runs and the run page.
+- The web app's Get started page lists exit codes `0` to `4`.
+
+### Fixed
+- `rook update` works on an npm install on Windows.
+- The credits on a report include what the failure explanations cost, so they match the total `rook run` printed.
+- Closing the terminal during a run stops it like Ctrl+C instead of crashing.
+- When `rook generate` plans no new scenarios, it lists the coverage gaps still open instead of saying every feature is covered.
+- `rook ui --local` leaves test runs and runs that never started out of its counts.
+
 ## [0.1.26] - 2026-12-02
 
 ### Behavior changes

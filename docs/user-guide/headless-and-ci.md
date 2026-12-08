@@ -8,8 +8,10 @@ a configured profile, and credentials supplied through CI secrets. Review target
 credit spend, and tool grants before enabling it. Headless mode applies when
 `--yes` is passed, stdin is not a TTY, or any of `CI`, `GITHUB_ACTIONS`, `GITLAB_CI`,
 `BUILDKITE` or `JENKINS_URL` is set. Export `LT_USERNAME` and `LT_ACCESS_KEY` from
-secrets to sign in; they take precedence over a stored sign-in. Set
-`ROOK_TELEMETRY=off` to keep telemetry events on the runner.
+secrets to sign in; they take precedence over a stored sign-in. A runner sends
+rook's operational events and error messages from its first run, after a
+one-time notice on stderr; set `ROOK_TELEMETRY=off` in the job environment
+before the first `rook` command to keep them on the runner.
 
 The recipe syncs scenarios and the profile before running. For a local result,
 omit sync and use `run --test` with the same checks. On a plan without Rook

@@ -200,7 +200,7 @@ You do not have to run the commands in order. Ask for a later step and `rook` pl
 | `/status`                      | where this machine stands against upstream — what is stale or unsynced       |
 | `/mcp` · `/env`                | the MCP servers `rook` may call, and the values profiles reference           |
 | `/ask`                         | say what you want in words — `rook` works out the command                    |
-| `/plan`                        | your account and credit balance                                              |
+| `/plan`                        | your subscription plan, account and credit balance                           |
 | `/doctor` · `/guide` · `/help` | diagnostics, the whole sequence explained, and every command                 |
 
 Three ways to invoke the agent under test: an **HTTP** endpoint, a **command** (`claude -p "{{goal}}"`), or an **MCP** tool. For setup, profiles, scenario selection and reading results, see the [user guide](docs/user-guide/README.md).
@@ -301,7 +301,7 @@ Judges are told to verify without changing anything — calling `issue_refund` t
 
 ## Telemetry
 
-`rook` records operational events — no prompts, no code, no arguments — and sends them to TestMu AI, attributed to your organization, to find failures. Set `ROOK_TELEMETRY=off` (or `"telemetry": false` in `~/.testmuai/rook/config.json`) to keep them on your machine. The one-time notice appears only in an interactive terminal, so set the variable in CI if you want it off there.
+`rook` records operational events, and the error messages of failed commands, and sends them to TestMu AI, attributed to your organization, to find failures. No prompts, no code and no command arguments are sent. Rook removes the credentials it recognises from error text and shows your home folder as `~`; other paths and quoted text in an error can remain. Set `ROOK_TELEMETRY=off` (or `"telemetry": false` in `~/.testmuai/rook/config.json`) to keep them on your machine. In a terminal, a one-time notice comes first and uploads start with the next session. CI and other runs without a terminal print the notice on stderr and upload from their first run, so set the variable before the first `rook` command if you want it off there. `rook doctor` shows whether uploads are on.
 
 ## Support
 
