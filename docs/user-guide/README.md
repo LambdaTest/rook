@@ -20,7 +20,10 @@ rook project use <project-id>
 
 Replace placeholders with your IDs. Since 0.1.29, `rook project use` also takes
 the project's name; keep the ID in scripts, where a duplicate name is refused.
-Use `rook project create <name>` if you need a project. If an example differs
+Use `rook project create <name>` if you need a project. Upgrading from 0.1.29
+or earlier: run `rook migrate` once in the project, review the converted
+scenario files and commit them; 0.1.30 refuses scenario files in the old format.
+If an example differs
 from installed help or output, adapt that step before continuing; do not treat
 missing result fields as success.
 
