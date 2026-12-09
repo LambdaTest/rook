@@ -187,7 +187,7 @@ You do not have to run the commands in order. Ask for a later step and `rook` pl
 | Command                        | What it does                                                                 |
 | ------------------------------ | ---------------------------------------------------------------------------- |
 | `/login` · `/logout`           | sign in with your TestMu AI account, or sign out                             |
-| `/project`                     | list projects, `use <id>` one, or `create <name>` one                        |
+| `/project`                     | list projects, `use <name or id>` one, or `create <name>` one                |
 | `/explore`                     | read the codebase — find agents and what they do                             |
 | `/agent`                       | list agents, switch the active one                                           |
 | `/generate`                    | write scenarios for the active agent                                         |
