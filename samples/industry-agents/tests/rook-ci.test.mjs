@@ -170,7 +170,7 @@ else {
     assert.equal(invocation.ci, 'true');
     assert.equal(invocation.engine, 'fixture');
     assert.equal(invocation.modelKeyPresent, false);
-    assert.deepEqual(invocation.args, ['run', '--test', '--yes', '--json', '--only', 'SC-101', '--profile', 'demo-normal', '--concurrency', '1']);
+    assert.deepEqual(invocation.args, ['run', '--local', '--yes', '--json', '--only', 'SC-101', '--profile', 'demo-normal', '--concurrency', '1']);
     await assert.rejects(fetch(invocation.url));
     assert.throws(() => process.kill(invocation.pid, 0), { code: 'ESRCH' });
     if (mode === 'exit') assert.equal(summary.cliExitCode, 7);

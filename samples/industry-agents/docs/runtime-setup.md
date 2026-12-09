@@ -56,11 +56,11 @@ Inside Rook, explore the supplied material, generate and review scenarios, then 
 /profile add http --from connection.md
 /profile show http
 /profile test http
-/run --test --only <scenario-id> --profile http
+/run --local --only <scenario-id> --profile http
 /report
 ```
 
-Use an ID from the generated scenarios. Files and run evidence stay under `.testmuai/rook/`. The `--test` run stays out of the hosted timeline. To share a separate run, use `/sync`, then `/run` without `--test`, then `/ui` for the hosted Web UI.
+Use an ID from the generated scenarios. Files and run evidence stay under `.testmuai/rook/`. The `--local` run stays out of the hosted timeline. To share a separate run, use `/sync`, then `/run` without `--local`, then `/ui` for the hosted Web UI.
 
 The [interactive guide](testing-with-rook.md) covers service conditions, MCP and repair comparisons. For the supplied 18-case pack, run `npm run rook:setup` and `npm run rook` from the selected edition's folder.
 

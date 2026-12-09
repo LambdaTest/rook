@@ -83,7 +83,7 @@ Inside Rook, review the prompts as you proceed:
 /scenarios list
 /profile add http --from connection.md
 /profile test http
-/run --test --profile http
+/run --local --profile http
 /report
 ```
 
@@ -97,7 +97,7 @@ Review the generated tests before running them. Rook writes agent definitions, f
 /ui
 ```
 
-Sync records the project definitions. The next run creates a **new shared result** in the hosted Web UI. The earlier `--test` run remains local. Rook's optional `/ui --local` viewer reads files on this machine.
+Sync records the project definitions. The next run creates a **new shared result** in the hosted Web UI. The earlier `--local` run remains local. Rook's optional `/ui --local` viewer reads files on this machine.
 
 [Interactive workflow](docs/testing-with-rook.md) · [Agent architecture and walkthrough](docs/demo-walkthrough.html) · [Recorded results and limits](docs/verification.md)
 
@@ -109,7 +109,7 @@ All customer records and business systems are fictional. Model requests and Rook
 
 Imported from the `rook-demo` source repository at `ea9e746fe4267cd70665aeb22ab7e4540c188178`. [import-provenance.json](import-provenance.json) records the original source hashes; runtime, documentation and CI integration are adapted here. The immutable artifact list is checked byte for byte before replay. See [recorded checks and limits](docs/verification.md) for the source recordings' scope.
 
-The prepared authored pack is for local `--test` runs. This import uses the installed CLI's native behavior and does not include the original synchronization adapter. Use newly explored/generated definitions for the optional hosted workflow.
+The prepared authored pack is for `--local` runs. This import uses the installed CLI's native behavior and does not include the original synchronization adapter. Use newly explored/generated definitions for the optional hosted workflow.
 
 ## Maintain standalone editions
 

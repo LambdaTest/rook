@@ -227,7 +227,7 @@ rook report "$(jq -r .run_id run.json)" --json > report.json
 | `3`       | sign-in needed: not signed in, or the session expired. `rook auth status` and `rook whoami` report this state and exit `1`                                                                                                                            |
 | `4`       | out of Agent Assurance credits                                                                                                                                                                                                                        |
 
-`rook run` refuses an agent that has never been synced. To keep a result local instead, skip `sync` and use `rook run --test`; on a plan without Rook cloud, such as Starter, `rook sync` is refused, so use this form. The [CI recipe](skill-installer/skills/references/ci.md) is a complete, gated script, and [Headless use and CI](docs/user-guide/headless-and-ci.md) covers sign-in, permission grants, budgets and verdict gating.
+`rook run` refuses an agent that has never been synced. To keep a result local instead, skip `sync` and use `rook run --local`; on a plan without Rook cloud, such as Starter, `rook sync` is refused, so use this form. The [CI recipe](skill-installer/skills/references/ci.md) is a complete, gated script, and [Headless use and CI](docs/user-guide/headless-and-ci.md) covers sign-in, permission grants, budgets and verdict gating.
 
 ## For AI coding agents reading this
 

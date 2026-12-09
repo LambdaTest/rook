@@ -14,7 +14,7 @@ one-time notice on stderr; set `ROOK_TELEMETRY=off` in the job environment
 before the first `rook` command to keep them on the runner.
 
 The recipe syncs scenarios and the profile before running. For a local result,
-omit sync and use `run --test` with the same checks. On a plan without Rook
+omit sync and use `run --local` with the same checks. On a plan without Rook
 cloud, such as Starter, sync is refused, so use the local form. Retain project history;
 never cache the home credential directory.
 

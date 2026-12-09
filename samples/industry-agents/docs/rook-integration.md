@@ -23,7 +23,7 @@ Inside Rook, select a project with `/project` and follow `/guide`. Then enter:
 /scenarios list
 /profile add http --from connection.md
 /profile test http
-/run --test --profile http
+/run --local --profile http
 /report
 ```
 
@@ -39,7 +39,7 @@ Select a Rook project in the collection root (`samples/industry-agents`) or edit
 /scenarios list
 /profile show demo-normal
 /profile test demo-normal
-/run --test --only SC-101 --profile demo-normal
+/run --local --only SC-101 --profile demo-normal
 /report
 ```
 
@@ -71,9 +71,9 @@ The hooks return both `output` and `agent_reply` for compatibility and save a se
 
 ## Optional hosted review
 
-The prepared authored pack supports local `--test` runs. Hosted synchronization of that pack is not supported by this import: the source demo required a compatibility adapter, which is excluded here. Original authorship and hashes remain intact.
+The prepared authored pack supports `--local` runs. Hosted synchronization of that pack is not supported by this import: the source demo required a compatibility adapter, which is excluded here. Original authorship and hashes remain intact.
 
-For a hosted review, start with a fresh workspace and the exploration/generation workflow above. Inspect `/report`, then `/sync`, execute a new `/run --profile http`, and open `/ui`. A local `--test` result is not promoted by sync. The installed CLI handles synchronization directly.
+For a hosted review, start with a fresh workspace and the exploration/generation workflow above. Inspect `/report`, then `/sync`, execute a new `/run --profile http`, and open `/ui`. A `--local` result is not promoted by sync. The installed CLI handles synchronization directly.
 
 ## Check the collection
 
