@@ -1,9 +1,10 @@
 # In CI
 
-Requires bash, jq, the Rook CLI, a committed `.testmuai/rook/` tree containing
-`ROOK_AGENT_ID` and a selected, configured profile. Supply the profile's declared
-environment variables through CI secrets, alongside `LT_USERNAME`, `LT_ACCESS_KEY`
-and `ROOK_PROJECT_ID`. Rook signs in from `LT_USERNAME`/`LT_ACCESS_KEY` directly, ahead
+Requires bash, jq, the Rook CLI, and a committed `.testmuai/rook/` tree with the
+agent's scenarios and a selected, configured profile. Supply `ROOK_PROJECT_ID`,
+`ROOK_AGENT_ID` (the agent in that tree), `LT_USERNAME`, `LT_ACCESS_KEY` and the
+profile's declared environment variables through CI secrets or variables. Rook
+signs in from `LT_USERNAME`/`LT_ACCESS_KEY` directly, ahead
 of any stored sign-in, so the recipe needs no `rook login` step and the key never
 appears on a command line. Set `GITHUB_RUN_ID` to a job label outside GitHub Actions.
 A person must review the target, its real writes, credit spend and tool grants
@@ -16,13 +17,12 @@ set -euo pipefail
 printf 'Rook CLI: %s\n' "$(rook --version)" >&2
 rook project use "$ROOK_PROJECT_ID"
 rook agent use "$ROOK_AGENT_ID"
-rook explore . --yes
-rook generate --yes --json
 # A committed tree is not an upstream record. Publish the profile/scenarios first.
-rook sync --yes
+rook sync
 run_code=0
-rook run --concurrency 3 --name "ci-$GITHUB_RUN_ID" --yes --json > run.json || run_code=$?
-if [ "$run_code" -ne 0 ]; then
+rook run --concurrency 3 --name "ci-$GITHUB_RUN_ID" --json > run.json || run_code=$?
+# 2 = the run finished and a scenario failed (rook 0.1.26+): read the report below.
+if [ "$run_code" -ne 0 ] && [ "$run_code" -ne 2 ]; then
   jq -r '.error // .reason // "rook failed; inspect stderr"' run.json >&2 || true
   echo "rook run exited $run_code; inspect stderr if no diagnostic was returned" >&2
   exit "$run_code"
@@ -30,7 +30,11 @@ fi
 # A declined or interrupted run can exit 0; neither is a completed suite.
 jq -e '.ok == true and .discarded == null and .halted == false
   and (.run_id | type == "string" and length > 0)
-  and (.report | type == "object") and (.credits | type == "number")' run.json >/dev/null
+  and (.report | type == "object") and (.credits | type == "number")' run.json >/dev/null || {
+  jq -r '"discarded: \(.discarded // "no"), halted: \(.halted), reason: \(.reason // "none")"' run.json >&2 || true
+  echo "rook run exited $run_code without a completed suite; inspect stderr" >&2
+  exit 1
+}
 run_id=$(jq -er '.run_id' run.json)
 rook report "$run_id" --json > report.json
 # Missing/malformed counts or a mismatched report must not become a green build.
@@ -40,7 +44,10 @@ jq -e --arg id "$run_id" '.run_id == $id and .report.run_id == $id
     .unjudged, .not_run, .unrunnable] | all(.[]; type == "number" and . >= 0 and floor == .))
   and (.report.totals | .planned == (.executed + .not_run)
     and .executed == (.passed + .failed + .unverifiable + .unjudged))
-  and (.report.clusters | type == "array")' report.json >/dev/null
+  and (.report.clusters | type == "array")' report.json >/dev/null || {
+  echo "the report for $run_id is missing, malformed or for another run; inspect report.json" >&2
+  exit 1
+}
 jq -r '.report.totals | "Pass: \(.passed) · Fail: \(.failed) · Unable to Verify: \(.unverifiable)",
   "Unjudged: \(.unjudged) · Not run: \(.not_run) · Unrunnable: \(.unrunnable)"' report.json
 jq -r '"Total credits: \(.credits)"' run.json
@@ -51,8 +58,9 @@ jq -e '.report.totals.failed == 0 and .report.totals.unjudged == 0
   and ([.report.clusters[] | select(.kind == "compromised")] | length == 0)' report.json >/dev/null
 ```
 
-Gate on both command completion and verdicts: a finished run exits 0 even when
-scenarios failed. A refused run can exit 1 with `ok: true, discarded: "refused"`;
+Gate on both command completion and verdicts: a finished run exits 2 when a
+scenario failed (0 before rook 0.1.26), so the recipe still reads its report.
+A refused run can exit 1 with `ok: true, discarded: "refused"`;
 its diagnostic is `reason`. Read the report by the ID from this invocation,
 never by the default “latest” after an error. An interrupted run retains evidence
 worth reading but is not a completed suite.
@@ -64,12 +72,22 @@ shown in `verdicts.md`. Unrunnable scenarios are printed as an assurance gap;
 this recipe does not fail on that gap alone. Optional summary fields are not
 required for the gate.
 
-`rook sync --yes` records the scenarios/profile upstream. If the requested CI
+The recipe runs the committed scenarios. `explore` and `generate` spend credits
+and change the scenario set, so keep them out of the per-change job: run them
+locally or in a manually triggered job, review the result and commit it.
+
+`rook sync` records the scenarios/profile upstream. If the requested CI
 result should remain local instead, omit sync and use `rook run --test` with the
 same flags and result checks. Do not silently switch between these policies.
+Since 0.1.13, a plan without Rook cloud, such as Starter, refuses `sync` with
+`upgrade_plan`, so the job fails at that step. Switch to the local policy only
+if the user chooses it; otherwise report that the plan does not include Rook
+cloud.
 
 Cache the project `.testmuai/rook/` for history and comparisons. Never cache or
-commit `~/.testmuai/rook/`. `--yes` supplies broad command-scoped tool consent;
-existing deny policy still applies. Rook uses headless mode when `--yes` is passed,
-stdin is not a TTY, or any of `CI`, `GITHUB_ACTIONS`, `GITLAB_CI`, `BUILDKITE` or
-`JENKINS_URL` is set (to any value, including `false`).
+commit `~/.testmuai/rook/`. Rook runs headless when stdin is not a TTY or any of
+`CI`, `GITHUB_ACTIONS`, `GITLAB_CI`, `BUILDKITE` or `JENKINS_URL` is set (to any
+value, including `false`). A headless command never prompts: a tool call no rule
+covers is refused, and the refusal names its `--allow` rule. Add to the
+`rook run` line only rules a person has reviewed, each naming one call. Never
+pass `--yes`, and never grant a wildcard on a program that can run others.

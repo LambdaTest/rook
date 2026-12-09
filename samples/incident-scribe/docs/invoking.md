@@ -41,6 +41,19 @@ python -m incident_scribe logs    --token $env:SCRIBE_API_TOKEN --session-id S-1
 `.env` expands to an empty `--token`, which is refused as `unauthorized`. For a
 multi-line report, pipe a file: `Get-Content report.txt -Raw | python -m …`.
 
+**Load `.env` into the shell first.** `./setup.sh` (or `setup.ps1`) creates
+`.env` with a generated token, but a script cannot set variables in your shell,
+so source the loader once per terminal. Variables already set in the shell win
+over the file.
+
+```bash
+. scripts/env.sh          # macOS / Linux / WSL
+```
+
+```powershell
+. .\scripts\env.ps1       # Windows PowerShell (note the leading dot)
+```
+
 **There is no login step.** The token is issued out of band and lives in
 `SCRIBE_API_TOKEN`. Every one of the four commands takes `--token`, and it is
 checked before anything else happens — `logs` and `close` exactly as much as
@@ -62,8 +75,21 @@ continues the same session.
 | --- | --- |
 | `SCRIBE_API_TOKEN` | the session credential, presented on every command |
 
-The desk's own model is set with three variables in its `.env`, whichever
-provider it uses:
+The desk's own model is set in its `.env`. The `.env.example` template uses the
+LambdaTest gateway, which has its own variables:
+
+| variable | what it is |
+| --- | --- |
+| `LLM_PROVIDER` | `lambdatest` (or `lt`) |
+| `GATEWAY_URL` | the gateway's base host; the desk calls `<GATEWAY_URL>/v1/chat/completions` |
+| `LT_USERNAME`, `LT_ACCESS_KEY` | LambdaTest credentials, sent as HTTP Basic auth |
+| `LT_MODEL` | optional, default `auto` |
+
+`GATEWAY_URL` must start with `https://`, because the access key is sent with
+every call. `./setup.sh` asks for `LT_USERNAME` and `LT_ACCESS_KEY` when they are
+empty, with the key typed hidden, and writes them to `.env`.
+
+Any other model is set with three variables, whichever provider it uses:
 
 | variable | what it is |
 | --- | --- |
@@ -71,11 +97,17 @@ provider it uses:
 | `LLM_API_KEY` | the API key |
 | `LLM_MODEL` | the model name, for example `glm-5.3` |
 
-By default the desk speaks the Anthropic Messages API (it adds `/v1/messages`
-to `LLM_BASE_URL`), which covers GLM through Z.AI. For another kind of API, also set
-`LLM_PROVIDER`: `gemini`, `openai` (Chat Completions) or `responses`. The
-older provider-specific names (`ANTHROPIC_BASE_URL`, `GLM_API_KEY`,
-`GEMINI_API_KEY` and so on) are still read as fallbacks.
+With those set and no `LLM_PROVIDER`, the desk speaks the Anthropic Messages API
+(it adds `/v1/messages` to `LLM_BASE_URL`), which covers GLM through Z.AI. For
+another kind of API, also set `LLM_PROVIDER`: `gemini`, `openai` (Chat
+Completions) or `responses`. The older provider-specific names
+(`ANTHROPIC_BASE_URL`, `GLM_API_KEY`, `GEMINI_API_KEY` and so on) are still read
+as fallbacks.
+
+If `LLM_PROVIDER` is omitted, the adapter selects Anthropic/GLM, Gemini,
+Responses, LambdaTest (when `GATEWAY_URL`, `LT_USERNAME` and `LT_ACCESS_KEY` are
+all set and no `OPENAI_API_KEY` is), or Chat Completions from the variables that
+are present, in that order.
 
 **That is the whole list.** The desk's model endpoint, key and deployment are
 its OWN configuration — it reads them from its `.env` and they are nobody

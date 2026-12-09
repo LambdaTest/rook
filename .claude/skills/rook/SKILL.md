@@ -51,7 +51,7 @@ Use the next command needed by the current state:
 | Select an agent | `rook agent use <id>` |
 | Generate scenarios | `rook generate --json` |
 | Create/test a profile | `rook profile add <name> --from <file>` or `--command '<argv>'`; then `rook profile test --goal "<reply-only goal>"` |
-| Run | `rook sync --yes` before `rook run --json`, or `rook run --test --json` for a local result |
+| Run | `rook sync` before `rook run --json`, or `rook run --test --json` for a local result |
 | Read results | `rook report <run-id> --json` |
 
 Choose the profile's transport and command from the target's source or the
@@ -76,15 +76,30 @@ and `run|report --rca`. `profile test` invokes the target without Rook model cre
 Use paid RCA only with user authorization. Track the user's budget across
 commands; do not assume the CLI enforces an aggregate task cap. Check its help
 for available limits. A null balance means unknown.
-Prefer scoped `--allow` grants; use `--yes` only within the authorized scope.
+Rook checks the organisation's Agent Assurance plan before any model call or
+credit spend, whatever the balance. A `plan_required` or `upgrade_plan` refusal
+means the plan does not cover that step; nothing ran or was charged. Tell the
+user what their plan does not include and do not retry. Do not pass on the
+billing, upgrade or trial link the refusal names, or start a purchase; for plan
+options, point to [TestMu AI pricing](https://www.testmuai.com/pricing/). A plan
+without Rook cloud runs locally: when sync or cloud status is refused, use
+`rook run --test` for a local result. See
+[troubleshooting](references/troubleshooting.md).
+Rook asks before each tool call it makes. Run through your shell it is headless
+and cannot ask: a call no rule covers is refused, and the refusal names the rule
+that would cover it, `--allow '<tool>(<subject>)'`. Show that rule to the user
+and pass it only once they approve. Never pass `--yes`, which approves every
+tool call, and never grant a wildcard on a program that can run others (a shell,
+interpreter, package runner, network tool, `git` or `make`).
 See [headless contracts](references/headless-contract.md) for output, grants and
 credit accounting.
 
 ## Report the evidence
 
 Check the exit status and `discarded`/`halted` fields before claiming completion.
-A finished run exits 0 even when scenarios fail; `ok: true` can also describe a
-refused run. Parse JSON only when a document exists, otherwise use stderr.
+A finished run exits 2 when any scenario failed (0 before rook 0.1.26), and
+`ok: true` can also describe a refused run. Parse JSON only when a document
+exists, otherwise use stderr.
 Read the report by this invocation's run ID, not an old default report.
 
 Follow [verdicts](references/verdicts.md): show **Pass**, **Fail** and **Unable to

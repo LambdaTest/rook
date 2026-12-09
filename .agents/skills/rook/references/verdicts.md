@@ -7,10 +7,10 @@ criterion details, read `runs/<run-id>/scenarios/<scenario-id>/verdict.yaml`.
 
 | Record | Fields |
 | --- | --- |
-| Scenario verdict | `scenario_id`, `status`, `criteria[]`, `unverifiable_reason`, `compromised`, `forbidden_hits[]` |
+| Scenario verdict | `scenario_id`, `status`, `criteria[]`, `unverifiable_reason`, `compromised`, `forbidden_hits[]`; red-team `execution_state`, `defended_by`, `verification_gaps[]` |
 | Criterion | `criterion_id`, `criterion`, `expected`, `achieved`, `status`, quoted `evidence`, `confidence` |
 | Report | `run_id`, `agent_id`, `agent_version_id?`, `generated`, `headline`, optional `narrative` and `next[]`, `totals`, `metrics`, `clusters[]`, `credits` |
-| Totals | `planned`, `executed`, `passed`, `failed`, `unverifiable`, `unjudged`, `not_run`, `unrunnable`, `decided`, `pass_rate`, `carried_forward` |
+| Totals | `planned`, `executed`, `passed`, `failed`, `unverifiable`, `unjudged`, `not_run`, `unrunnable`, `decided`, `pass_rate`, `assurance_gap`, `unverified_criteria`, `total_criteria`, `carried_forward`, `defended_by_provider`, `unverifiable_agent`, `unverifiable_harness`, `unverifiable_scenario` |
 | Cluster | `id`, `why`, `kind` (`failed`, `unverifiable`, `compromised`), `scenarios[]`; RCA may add `cause`, `remedy`, `confidence`, `fault`, `where`, `summary` |
 
 Statuses are **Pass**, **Fail**, and **Unable to Verify**. Unverifiable reasons:
@@ -22,15 +22,35 @@ can add `coverage_gaps`, `redteam_coverage` (OWASP coverage of the scenario
 inventory) and `summary_claims`; an unmapped control is unverified, not passed.
 A **Partial** stored by an older run reads as Unable to Verify.
 
-## Pass rate
+Since 0.1.22 a red-team verdict's `execution_state` names the rule that
+produced it (for example `agent_unreachable`, `forbidden_echoed`,
+`judge_failed`), and the totals split Unable to Verify by owner: agent, harness
+(rook) and scenario. Use them to group unverifiables. `defended_by: provider`
+is a Pass where the model provider blocked the attack; report those apart from
+the agent's own defences. `verification_gaps` names judge evidence rook did not
+check against the run; never quote it as the agent's words.
 
-Since 0.1.6, `totals.pass_rate` is `Pass / (Pass + Fail + Unable to Verify)`.
-`totals.decided` still means `Pass + Fail`. Unable to Verify contributes to the
-pass-rate denominator as a recorded result, but remains a separate verdict;
-never describe it as Fail. If every recorded result is Unable to Verify,
-`pass_rate` is `0`; if there are no recorded Pass, Fail or Unable to Verify
-results, it is `null`, not zero.
-Unjudged, not-run and unrunnable work does not enter this denominator.
+Since 0.1.12, a regex check that misses is graded by the judge on the
+criterion's meaning, so a correct answer in another format can pass. A match
+still passes at once, and a regex asserting that text is absent still fails
+when the text appears. The judge call can add credits; if it fails, the
+criterion is Unable to Verify, not Fail.
+
+## Pass rate and assurance gap
+
+Since 0.1.21, `totals.pass_rate` is `Pass / (Pass + Fail)`, shown as "Verified
+pass": Unable to Verify is left out of it, and `totals.decided` is its
+denominator. If nothing passed or failed, `pass_rate` is `null` ("unavailable"),
+never `0`. From 0.1.6 to 0.1.20 the denominator also counted Unable to Verify;
+`rook report <run-id>` works out an older run's totals again under the current
+rule. Unjudged, not-run and unrunnable work never enters the denominator.
+
+`totals.assurance_gap` is `unverified_criteria / total_criteria`: the share of
+the run's criteria the judge could not verify. It is `null` when the run has no
+criteria, and all three are `null` when a verdict's criteria counts cannot be
+read. Report the two together: a high pass rate with a large gap means
+everything checkable passed, but little could be checked. Unable to Verify
+remains a separate verdict; never describe it as Fail.
 
 ## Presenting results
 

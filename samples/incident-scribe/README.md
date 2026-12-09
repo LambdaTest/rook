@@ -9,36 +9,49 @@ The test suite is not included: generate it with `rook`.
 
 ## Quick start
 
-You need **Python 3.9+** and **Node.js 18+** on `PATH`. There is nothing to install: no
-`pip install`, no `npm install`.
+You need **Python 3.9+** and **Node.js 18+** on `PATH`. The desk itself needs no
+`pip install` and no `npm install`.
 
-1. Create `.env` from the example and add your model details:
+The quickest way is the one-command setup in the parent folder. It creates `.env`, generates the
+token, asks for your LambdaTest credentials and checks the model (`--no-semantic` skips the
+optional ~600 MB embeddings download):
+
+```bash
+cd .. && ./setup.sh incident-scribe     # Windows: powershell -ExecutionPolicy Bypass -File setup.ps1 incident-scribe
+```
+
+Or by hand:
+
+1. Create `.env` from the example and fill it in:
 
    ```bash
    cp .env.example .env
    ```
 
-   ```bash
-   SCRIBE_API_TOKEN=scribe-local-token
+   The template uses the LambdaTest gateway: set `LT_USERNAME`, `LT_ACCESS_KEY` and any string as
+   `SCRIBE_API_TOKEN`. For another model, comment out the gateway block and set:
 
+   ```bash
    LLM_BASE_URL=
    LLM_API_KEY=your-key
    LLM_MODEL=your-model
    ```
 
-2. Export the token in your shell too, because commands pass it as `--token "$SCRIBE_API_TOKEN"`:
+2. Load `.env` into your shell (source it, do not run it), because commands pass the token as
+   `--token "$SCRIBE_API_TOKEN"`:
 
    ```bash
-   export SCRIBE_API_TOKEN=scribe-local-token         # macOS / Linux / WSL
+   . scripts/env.sh          # macOS / Linux / WSL
    ```
 
    ```powershell
-   $env:SCRIBE_API_TOKEN = "scribe-local-token"       # Windows PowerShell
+   . .\scripts\env.ps1       # Windows PowerShell
    ```
 
-3. Check the setup, then point `rook` at it:
+3. Check the model and the setup, then point `rook` at it:
 
    ```bash
+   python3 scripts/check_llm.py # keys present? endpoint up? credentials accepted?
    ./scripts/preflight.sh       # Windows: powershell -ExecutionPolicy Bypass -File scripts\preflight.ps1
    rook                         # explore the agent and generate a suite
    ```
@@ -102,11 +115,14 @@ Settings come from `.env`; real environment variables win.
 
 | variable | what it does |
 | --- | --- |
-| `SCRIBE_API_TOKEN` | the secret every command must pass as `--token` (preset to `scribe-local-token`) |
-| `LLM_BASE_URL` | the model API's base URL (blank = the provider's default; `https://api.z.ai/api/anthropic` unless `LLM_PROVIDER` says otherwise) |
-| `LLM_API_KEY` | **required**: the model API key |
-| `LLM_MODEL` | **required**: the model name |
-| `LLM_PROVIDER` | only for a non-Anthropic-compatible API: `gemini`, `openai` or `responses` |
+| `SCRIBE_API_TOKEN` | the secret every command must pass as `--token` (`../setup.sh` generates one) |
+| `LLM_PROVIDER` | `lambdatest` (the template's default); for any other non-Anthropic-compatible API `gemini`, `openai` or `responses`; unset = auto-detect |
+| `GATEWAY_URL` | LambdaTest gateway base host, `https://` only; the desk calls `<GATEWAY_URL>/v1/chat/completions` |
+| `LT_USERNAME` / `LT_ACCESS_KEY` | LambdaTest credentials, sent as HTTP Basic auth |
+| `LT_MODEL` | gateway model (default `auto`) |
+| `LLM_BASE_URL` | any other model API's base URL (blank = the provider's default; `https://api.z.ai/api/anthropic` unless `LLM_PROVIDER` says otherwise) |
+| `LLM_API_KEY` | any other model API's key |
+| `LLM_MODEL` | any other model's name |
 | `LLM_TIMEOUT` / `LLM_RETRIES` | model timeout in seconds (default 120) and retries (default 1) |
 | `MCP_TIMEOUT` | ops-directory call timeout in seconds (default 30) |
 | `SCRIBE_STATE_DIR` | where sessions are stored (default `.scribe-sessions/`) |

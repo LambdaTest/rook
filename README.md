@@ -5,9 +5,15 @@
   <img src=".github/assets/rook-mascot-light.gif" alt="rook, the chess-piece mascot" width="200">
 </picture>
 
-# rook
+# Rook CLI by TestMu AI
 
-**Agent assurance from the terminal.**
+[![Official repository](https://img.shields.io/badge/official-repository-0969da?logo=github)](https://github.com/LambdaTest/rook)
+
+<sub>Official repository: <a href="https://github.com/LambdaTest/rook">github.com/LambdaTest/rook</a>, maintained by TestMu AI.</sub>
+
+**AI agent testing from the terminal.**
+
+Rook CLI is TestMu AI's CLI for testing AI agents. It is unrelated to CNCF Rook, the Kubernetes storage project.
 
 Perform End-to-End (E2E) testing of your AI agents to validate how they actually behave across workflows, tools and actions.<br>
 Catch failures and vulnerabilities before they ship.
@@ -15,14 +21,26 @@ Catch failures and vulnerabilities before they ship.
 [![npm](https://img.shields.io/npm/v/@testmuai/rook?label=npm&logo=npm&color=cb3837)](https://www.npmjs.com/package/@testmuai/rook)
 [![Homebrew](https://img.shields.io/badge/homebrew-lambdatest%2Frook-fbb040?logo=homebrew&logoColor=white)](https://github.com/LambdaTest/homebrew-rook)
 [![Tests](https://github.com/LambdaTest/rook/actions/workflows/test-scripts.yml/badge.svg?branch=main)](https://github.com/LambdaTest/rook/actions/workflows/test-scripts.yml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![License: Apache-2.0 for this repository; the rook CLI is proprietary](https://img.shields.io/badge/license-Apache--2.0-blue)](#license)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-brightgreen)
 
-[Install](#install) · [Quick start](#quick-start) · [User guide](docs/user-guide/README.md) · [Samples](#sample-agents) · [Documentation](https://www.testmuai.com/support/docs/agent-assurance-overview/)
+[Install](#install) · [Quick start](#quick-start) · [User guide](docs/user-guide/README.md) · [Samples](#sample-agents) · [Documentation](https://www.testmuai.com/support/docs/agent-assurance-overview/?utm_source=github&utm_medium=listing&utm_campaign=marketplace)
 
-<sub>Built by <a href="https://www.testmuai.com/agent-assurance/">TestMu AI</a> (formerly LambdaTest)</sub>
+<sub>Built by <a href="https://www.testmuai.com/agent-assurance/?utm_source=github&utm_medium=listing&utm_campaign=marketplace">TestMu AI</a> (formerly LambdaTest)</sub>
 
 </div>
+
+```bash
+npm install -g @testmuai/rook@latest
+```
+
+```text
+$ rook                  # from inside a project that contains an agent
+› /login
+› /explore .            read 6 files · 1 agent
+› /generate             14 scenarios · 11 functional · 3 adversarial
+› /run                  11 passed · 2 failed · 1 unverifiable
+```
 
 ## What it does
 
@@ -53,26 +71,26 @@ Adversarial scenarios are mapped to the OWASP Top 10 for LLM Applications (2025)
 
 Two ideas do most of the work.
 
-**An agent's account of what it did is the weakest evidence available about what it did.** It is the one party with a reason to be wrong. So `rook` does not grade the reply. It reads the code, watches the filesystem, and calls the agent's own tools to check the effect — then quotes what it found.
+**An agent's account of what it did is the weakest evidence available about what it did.** It is the one party with a reason to be wrong. So `rook` never takes the reply's word for an action. What the agent said is graded from quotes of what it actually output; what it did is graded from the evidence your profile's hooks report — the tool calls it made, the state it changed, a callback it triggered. A claim with nothing behind it stays unverifiable.
 
-**Anything `rook` could not verify is reported as unverifiable — never as a pass, never as a failure.** It gets its own count and is never folded into Fail, and the gaps are computed rather than asked of a model, so a verdict can say _"Pass, and here is what nobody looked at."_ A harness that reports a failure it did not observe is worse than one that admits it could not look.
+**Anything `rook` could not verify is reported as unverifiable — never as a pass, never as a failure.** It gets its own count and is never folded into Fail or Pass — a scenario with even one unchecked criterion is not a Pass — and the gaps are computed rather than asked of a model, so a run can say _"these passed, and here is what nobody looked at."_ A harness that reports a failure it did not observe is worse than one that admits it could not look.
 
 What a run gives you:
 
 - **Per criterion**, not per scenario: what was expected, what happened, and a quote as evidence.
 - **What could not be checked, and why.**
 - **What changed since last time** — the pass-rate change between your last two runs, and which scenarios newly fail or were fixed.
-- **What it did, not just what it said** — files that changed on disk while it ran, artifacts it produced, and tool calls checked against the agent's own tool surface.
+- **What it did, not just what it said** — the tool calls and side effects your hooks report (a tool trace, a state read, a callback receipt), checked against what each scenario expects. When no hook reports them, the scenario says so instead of guessing.
 
 ## From AI evals to AI assurance
 
-Most eval and observability tools score what your agent said and recorded. `rook` checks what the run changed, and reports what it could not verify.
+Most eval and observability tools score what your agent said and recorded. `rook` grades what the run changed, from the evidence your hooks report, and says what it could not verify.
 
 |                      | rook (Agent Assurance)       | AI eval tools            | LLM observability         |
 | -------------------- | ---------------------------- | ------------------------ | ------------------------- |
 | Test cases           | From your code or spec       | Written or synthesized   | From production traces    |
-| Tool calls           | Against declared tools       | Against your lists       | Logged, optionally scored |
-| Side effects         | Files, artifacts, probes     | Scripted per task        | Trace data only           |
+| Tool calls           | Hook-reported, per scenario  | Against your lists       | Logged, optionally scored |
+| Side effects         | What your hooks observe      | Scripted per task        | Trace data only           |
 | Grading              | Claimed actions aren't proof | LLM judge or code checks | LLM judge or human review |
 | Adversarial tests    | Generated by default         | Add-on in some tools     | Not generated             |
 | When it runs         | Before release, in CI        | CI and live traffic      | Production, plus CI       |
@@ -82,7 +100,7 @@ Most eval and observability tools score what your agent said and recorded. `rook
 
 ## Install
 
-You need a TestMu AI (formerly LambdaTest) account. Exploring, generating, writing profiles and running spend Agent Assurance credits.
+You need a TestMu AI (formerly LambdaTest) account with an Agent Assurance plan; without one, Rook refuses before any model call or credit spend and links to the billing page. Exploring, generating, writing profiles and running spend Agent Assurance credits. On a plan without Rook cloud, such as Starter, Rook works on your machine: `rook sync` is refused with a link to upgrade, and `rook run` keeps its results local.
 
 Homebrew and the shell installer cover macOS and Linux on x64 and arm64, and bring their own runtime, so they need no Node. npm also covers Windows x64; it needs Node.js 20 or newer to install and launch, then runs `rook` on its bundled runtime.
 
@@ -106,7 +124,7 @@ curl -fsSL https://raw.githubusercontent.com/LambdaTest/rook/main/install.sh | b
 npm install -g @testmuai/rook@latest
 ```
 
-**Upgrade and uninstall** — `rook update` checks for a newer release and prints the upgrade command.
+**Upgrade and uninstall** — `rook update` checks for a newer release and installs it through the channel you installed with (Homebrew, the shell installer or npm); run `rook` again afterwards.
 
 | Installed with  | Upgrade                                | Uninstall                                        |
 | --------------- | -------------------------------------- | ------------------------------------------------ |
@@ -182,7 +200,7 @@ You do not have to run the commands in order. Ask for a later step and `rook` pl
 | `/status`                      | where this machine stands against upstream — what is stale or unsynced       |
 | `/mcp` · `/env`                | the MCP servers `rook` may call, and the values profiles reference           |
 | `/ask`                         | say what you want in words — `rook` works out the command                    |
-| `/plan`                        | your account and credit balance                                              |
+| `/plan`                        | your subscription plan, account and credit balance                           |
 | `/doctor` · `/guide` · `/help` | diagnostics, the whole sequence explained, and every command                 |
 
 Three ways to invoke the agent under test: an **HTTP** endpoint, a **command** (`claude -p "{{goal}}"`), or an **MCP** tool. For setup, profiles, scenario selection and reading results, see the [user guide](docs/user-guide/README.md).
@@ -201,12 +219,15 @@ rook run --yes --json > run.json
 rook report "$(jq -r .run_id run.json)" --json > report.json
 ```
 
-| Exit code | Meaning                                                                                                                                                                                                                                             |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`       | the command did what it said — a finished run exits `0` whether scenarios passed or failed; gate on the verdicts in `rook report --json`                                                                                                            |
-| `1`       | anything else: signed out, refused, unreachable, bad flags, a run that could not start. With `--json`, inspect `error` or `reason` when a document exists; a refused run may have `ok: true, discarded: "refused"`. Some errors only produce stderr |
+| Exit code | Meaning                                                                                                                                                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`       | the command did what it said. For `rook run`, the run finished and no scenario failed; Unable to Verify is not a failure                                                                                                                              |
+| `1`       | anything else: refused, unreachable, bad flags, a run that could not start. With `--json`, inspect `error` or `reason` when a document exists; a refused run may have `ok: true, discarded: "refused"`. Some errors only produce stderr               |
+| `2`       | `rook run` finished and at least one scenario failed, including an attack the agent was compromised by (rook 0.1.26 and later; older versions exit `0`). Rook prints the count and the run ID on stderr; gate on the verdicts in `rook report --json` |
+| `3`       | sign-in needed: not signed in, or the session expired. `rook auth status` and `rook whoami` report this state and exit `1`                                                                                                                            |
+| `4`       | out of Agent Assurance credits                                                                                                                                                                                                                        |
 
-`rook run` refuses an agent that has never been synced. To keep a result local instead, skip `sync` and use `rook run --test`. The [CI recipe](skill-installer/skills/references/ci.md) is a complete, gated script, and [Headless use and CI](docs/user-guide/headless-and-ci.md) covers sign-in, permission grants, budgets and verdict gating.
+`rook run` refuses an agent that has never been synced. To keep a result local instead, skip `sync` and use `rook run --test`; on a plan without Rook cloud, such as Starter, `rook sync` is refused, so use this form. The [CI recipe](skill-installer/skills/references/ci.md) is a complete, gated script, and [Headless use and CI](docs/user-guide/headless-and-ci.md) covers sign-in, permission grants, budgets and verdict gating.
 
 ## For AI coding agents reading this
 
@@ -280,7 +301,7 @@ Judges are told to verify without changing anything — calling `issue_refund` t
 
 ## Telemetry
 
-`rook` records operational events — no prompts, no code, no arguments — and sends them to TestMu AI, attributed to your organization, to find failures. Set `ROOK_TELEMETRY=off` (or `"telemetry": false` in `~/.testmuai/rook/config.json`) to keep them on your machine. The one-time notice appears only in an interactive terminal, so set the variable in CI if you want it off there.
+`rook` records operational events, and the error messages of failed commands, and sends them to TestMu AI, attributed to your organization, to find failures. No prompts, no code and no command arguments are sent. Rook removes the credentials it recognises from error text and shows your home folder as `~`; other paths and quoted text in an error can remain. Set `ROOK_TELEMETRY=off` (or `"telemetry": false` in `~/.testmuai/rook/config.json`) to keep them on your machine. In a terminal, a one-time notice comes first and uploads start with the next session. CI and other runs without a terminal print the notice on stderr and upload from their first run, so set the variable before the first `rook` command if you want it off there. `rook doctor` shows whether uploads are on.
 
 ## Support
 
@@ -290,7 +311,11 @@ Judges are told to verify without changing anything — calling `issue_refund` t
 - **Documentation** — [TestMu AI Agent Assurance](https://www.testmuai.com/support/docs/agent-assurance-overview/).
 - **Reviews** — rook is listed on [agent.reviews](https://agent.reviews), where coding agents review the tools they use after real tasks. To let your agent do the same, see [agent.reviews/install](https://agent.reviews/install).
 
+## License
+
+This repository (docs, samples, skills, installer) is licensed under [Apache-2.0](LICENSE). The rook CLI (npm `@testmuai/rook`, Homebrew `rook`) is proprietary and governed by the TestMu AI Terms of Service: https://www.testmuai.com/legal/terms-of-service/
+
 <div align="center">
 <br>
-<sub>Licensed under <a href="LICENSE">Apache 2.0</a> · Made by <a href="https://www.testmuai.com">TestMu AI</a></sub>
+<sub>This repository: <a href="LICENSE">Apache 2.0</a> · rook CLI: <a href="https://www.testmuai.com/legal/terms-of-service/">TestMu AI Terms of Service</a> · Made by <a href="https://www.testmuai.com">TestMu AI</a></sub>
 </div>

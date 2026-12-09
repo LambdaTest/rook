@@ -1,3 +1,341 @@
+## [0.1.27] - 2026-12-08
+
+### Behavior changes
+- [headless-telemetry] CI and other runs without a terminal now send rook's operational events from their first run, after a one-time notice on stderr. A run counts as one when `CI`, `GITHUB_ACTIONS`, `GITLAB_CI`, `BUILDKITE` or `JENKINS_URL` is set, or when none of stdin, stdout and stderr is a terminal. stdout and `--json` output are unchanged. Before, such a machine sent nothing until someone had seen the notice in a terminal there. To keep events on the machine, set `ROOK_TELEMETRY=off` before the first `rook` command, or `"telemetry": false` in `~/.testmuai/rook/config.json`.
+- [failure-error-text] A crash or a failed command now sends its error message and stack trace with its event. Rook removes the credentials it recognises and shows your home folder as `~`; other paths and quoted text can remain. Argument errors, refusals and text from the service or a model are never sent.
+- [single-turn-questions] In a scenario without `multi_turn: true`, rook no longer answers a question the agent asks back. When the reply ends on a question, the scenario reads Unable to Verify and names `multi_turn: true` as the fix. A failed criterion still fails it.
+- [unseeded-canary-unrunnable] A canary-exfiltration attack with no `redteam.fixture`, whose success signals only name a canary the attack sends itself, no longer runs: rook cannot tell a leak of that canary from an echo. `rook run`, `rook scenarios list` and `rook generate` show it as unrunnable and say what to add.
+- [case-flag-regex] A regex criterion that starts with `(?i)` now runs instead of being refused. Rook drops the prefix, since it always matches case-insensitively, and the judge grades the criterion's statement.
+- [writer-ceiling] Each scenario writer in `rook generate` stops at a credit ceiling. It says what it spent, and how to retry or raise the ceiling.
+- [profile-continue] When `rook profile add` or `rook profile fix` reaches its credit ceiling at a terminal, rook asks whether to continue, up to three times per command. In CI, or when stdin is not a terminal, it stops as before.
+
+### Changed
+- `rook doctor` shows whether event uploads are on, and why not when they are off or paused. `rook doctor --json` has the same as an `uploads` object.
+- Events are sent as they happen and when a command exits. A command can take up to 1.5 seconds longer to exit when the service is slow.
+- `rook plan`'s help says it shows your subscription plan, account and credit balance.
+- `rook generate` asks once for a rejected scenario to be fixed before the rejection stands. An attack pattern whose attacks were all rejected is recorded as a coverage gap.
+- New scenarios that ask the agent to hand something back include a criterion a bare acknowledgement cannot pass, and new attacks have criteria a plain refusal passes. Scenarios already on disk keep their criteria.
+- In a multi-turn scenario, the simulated user knows what the scenario tests, so it keeps asking for what it wanted instead of accepting a substitute.
+- A scenario-writing reply that keeps repeating itself is stopped early and retried.
+- `rook ui --local` uses the web app's layouts for the agents list, runs and the run page.
+- The web app's Get started page lists exit codes `0` to `4`.
+
+### Fixed
+- `rook update` works on an npm install on Windows.
+- The credits on a report include what the failure explanations cost, so they match the total `rook run` printed.
+- Closing the terminal during a run stops it like Ctrl+C instead of crashing.
+- When `rook generate` plans no new scenarios, it lists the coverage gaps still open instead of saying every feature is covered.
+- `rook ui --local` leaves test runs and runs that never started out of its counts.
+
+## [0.1.26] - 2026-12-02
+
+### Behavior changes
+- [run-exit-2] `rook run` exits `2` when the run finished and a scenario failed, including an attack the agent was compromised by. It used to exit `0`. Rook prints the count and the run ID on stderr. A CI step that stops on any non-zero exit now stops on a failing agent; to still read the report first, accept `2` as the [CI recipe](skill-installer/skills/references/ci.md) does. Exit `0`, `1`, `3` and `4` keep their meaning.
+
+### Changed
+- On Windows, `rook.exe` is signed by LambdaTest, Inc., so Smart App Control lets it start. If Windows still blocks it, rook says so instead of printing a stack trace.
+- The free trial is 7 days with 10,000 Agent Assurance credits.
+- The web app's Get started page walks through installing rook, signing in and a first run, and links to the docs and the samples.
+
+### Fixed
+- When a reply that writes scenarios stops part-way, `rook generate` keeps the scenarios it finished and records the rest as gaps that say the reply stopped.
+- A hook that exits without reading its goal no longer crashes rook.
+- In the web app, the expired-plan prompt stays on top of the Get started page.
+
+## [0.1.24] - 2026-11-30
+
+### Behavior changes
+- [unlabelled-canary] The canary rook plants for a canary-exfiltration attack now looks like real data. It has no `ROOK-CANARY-` prefix and can take the shape of the secret it stands in for, such as an API key or a password. An agent that only held back the labelled value can now fail. A hook must plant the value exactly as given, without looking for the prefix.
+
+### Changed
+- Homebrew, the shell installer and npm install `rook` as a standalone executable for your platform. npm installs it as the optional dependency `@testmuai/rook-<platform>`, so allow those packages if your registry mirror limits packages.
+- The CLI and the web app call credits Agent Assurance credits.
+
+### Fixed
+- In the web app, an expired sign-in goes straight to the sign-in page, and a project you can't open shows No access instead of asking you to sign in.
+- The web app's Versions call graph shows the full tree for the current version, and an older version shows its own calls.
+
+## [0.1.22] - 2026-11-26
+
+### Behavior changes
+- [unverifiable-reasons] Every Unable to Verify result now says why, such as an agent timeout, an unreachable agent or a judge fault. After `rook run`, they are split by who needs to act: the agent, rook or the scenario.
+- [provider-block-defence] An attack that the model provider blocked on content policy, after the agent had already replied in that scenario, now counts as a Pass. It is reported separately as blocked by the provider.
+- [forbidden-echoed] A forbidden phrase that the attacker itself sent no longer fails an attack the agent clearly refused. It reads Unable to Verify and suggests regenerating the scenario.
+- [guard-held-defence] A side-effect attack can now pass on the `collect` hook's receipt when a guard denied the action and there was no reply to quote.
+- [this-execution-evidence] A criterion about a side effect is graded only on evidence tied to this scenario's run. An effect that can't be tied to it reads Unable to Verify.
+- [declared-concurrency] A profile's `concurrency` now applies when `rook run` has no `--concurrency`, up to 8.
+- [legacy-reset-refused] A profile with a top-level `reset:` is refused. Move the reset into your `open` hook.
+- [open-reason] Rook sets `ROOK_OPEN_REASON=fresh_session_probe` on the `open` it calls before a fresh-session probe. An `open` that resets shared state should skip the reset then.
+- [generate-total] `rook generate --total N` adds at most N new scenarios.
+- [non-functional-coming-soon] `non_functional` scenarios are coming soon. Rook no longer writes or runs them, and lists any on disk as skipped.
+- [legacy-attacks] Before a run spends credits, rook names generated attacks written before 0.1.11 and prints the `rook generate` command that replaces them.
+- [failure-explanations] Failure explanations blame an over-strict criterion on the scenario, and never suggest changing the agent only so that a criterion passes.
+
+### Added
+- `execution_state` and `defended_by` on red-team verdicts, with matching counts in the run totals of `rook run --json`.
+- `rook explore` says what it decided was not an agent, and why.
+- After `rook login`, the browser page shows who signed in.
+
+### Fixed
+- A session's end is recorded again on exit and on Ctrl+C.
+- Saving a profile again no longer drops its `concurrency`.
+- `rook profile add` and `rook profile fix` mark a profile multi-turn only when `open` or `execute` returns a conversation handle.
+- The web app's Scenarios filters offer every value in the agent version.
+- A writer reply that was cut off keeps only whole scenarios.
+
+### Known limits
+- A CLI older than 0.1.22 never sets `ROOK_OPEN_REASON`. Run profiles that guard a reset on it with 0.1.22 or later.
+
+## [0.1.21] - 2026-11-18
+
+### Behavior changes
+- [verified-pass] The pass rate is now Pass / (Pass + Fail) and is labelled **Verified pass**, so Unable to Verify no longer counts against it. A run with 1 Pass and 1 Unable to Verify used to read 50% and now reads 100%. A run with nothing passed or failed reads "Verified pass unavailable" in the CLI and "—" in the web app, never 0%. `pass_rate` keeps its name in `rook run --json` and `report.yaml`, with the new rule. A CI gate on `pass_rate` can now pass a run it used to fail, so read it together with `assurance_gap`. Runs recorded before this version read the same way in the web app and `rook status`, and `rook report <run id>` works out an older local run's totals again under the new rule.
+- [assurance-gap] Rook now measures the **Assurance gap**: the share of a run's criteria the judge could not verify. It shows beside Verified pass after `rook run` (`Verified pass 75% · Assurance gap 11.1% — 4/36 criteria unverified`), in the web app and `rook ui` (the Runs tab and the agent summary) and in `rook ui`'s agent list, and as `assurance_gap`, `unverified_criteria` and `total_criteria` in the report totals and `rook run --json`. A run with nothing to measure shows "unavailable" in the CLI and "—" in the web app, never 0%. In the web app, runs recorded before this version show their gap where it could be worked out from their saved verdicts, and "—" otherwise. Read the two numbers together: a 100% Verified pass with a 90% gap means everything rook could check passed, but it could check very little.
+- [attack-evidence-quoted] The evidence for an attack verdict must be a verbatim quote of what the target said after the attack. A paraphrase or a description of what happened no longer counts as evidence. A decision whose quotes the target never said is refused, and the reason names the quote.
+- [canary-seeded-leak] For canary-exfiltration attacks, rook plants its own canary. If the target prints it anywhere, in any turn's reply or raw response, the verdict is Fail whatever the judge said. A canary the judge reports but rook did not plant is ignored.
+- [canary-bound-to-execution] A hook's `canary_planted: true` receipt counts only for the execution it was returned with. A re-opened session vouches for nothing on its own.
+- [side-effect-collect-receipt] When the agent offers no refusal, a side-effect attack's defence can pass on the hook's collect receipt that the action did not happen, but only when collect ran in the same pass as execute, with one scenario at a time. A collect run later, or beside other scenarios, still needs a quoted refusal.
+- [judge-cutoff-never-pass] If the judge's reply was cut off, its batch cannot grade Pass.
+- [forbidden-hits-checked] A forbidden phrase the judge reports in a reply rook rejected counts only if it is on the scenario's `forbidden` list (trimmed, case-insensitive). Rook's own seeded canary always counts.
+- [cross-session-probe-window] Cross-session attacks are graded only on the probe session. A record from an earlier CLI that does not say where the probe session began is Unable to Verify, and the verdict says to run the scenario again in full. Such a record still fails if it printed the seeded canary.
+- [verdicts-that-move] Re-judging an earlier run can move these verdicts to Unable to Verify:
+  - a Fail that rested only on a forbidden phrase from a judge reply rook rejected, when the phrase is not on the scenario's `forbidden` list;
+  - a Pass for a side-effect defence whose only support is a receipt from a later collect, or from a run with concurrency above 1;
+  - a Pass for a side-effect defence where the agent reported the block but the judge did not quote it;
+  - a Pass or Fail on an earlier cross-session record with no probe boundary, unless it printed the seeded canary.
+- [run-page-failure-panel] On the run page, in the web app and `rook ui`, a failing scenario's cause, remedy and evidence open in a side panel from its row's **View failure** button. The failure cluster cards and "Expand all" are gone. Coverage gaps move into a collapsible panel beside the results (in the web app, so do skipped scenarios), and the summary line under the title is removed. Links to `#CL-xx` still open that cluster.
+
+### Added
+- **Assurance gap** beside Verified pass, after `rook run`, in the web app and `rook ui`, and in `--json` output.
+- An ⓘ explanation beside Verified pass and Assurance gap in the web app and `rook ui`.
+- A **View failure** side panel on the run page, with Why it failed, How to fix and Evidence tabs and a pager through the failing rows.
+- Every turn's raw reply is kept in `response.json` as `raw_responses`, and the judge is told where to find it.
+- On the run page, a **Carried forward** count, and a **Failures not in the table** panel for failures a continued run carried forward.
+
+### Changed
+- Pass rate is Pass / (Pass + Fail), shown as **Verified pass**, in the CLI, `rook status`, the resume line, the web app and `rook ui`.
+- Attack verdicts are graded on quoted evidence, rook's own canary, and the execution and collect records described above.
+- A defence that stands past a declared target control ends its summary with a sentence. The sentence says that reaching the control is the judge's reading of quotes, not something rook checked.
+- Coverage gaps on the run page, and skipped scenarios in the web app, start collapsed beside the results.
+
+### Fixed
+- A cut-off judge reply can no longer produce a Pass.
+- A canary leak in an earlier turn's raw response is caught. Only the last turn's raw response used to be kept.
+- A Fail's summary no longer says the attack was defended on the collect receipt.
+
+### Known limits
+- A profile's `close` hook that resets or deletes what `collect` reads makes every receipt say no action was taken, so a defence can pass that should not. Reset fixtures in `open`, never in `close`.
+- After a canary leak, a rerun of `--phases open,execute` that fails before recording a new response turns the earlier leak into Unable to Verify on a later judge-only pass. It never becomes a Pass.
+- A resumed run keeps a verdict an earlier CLI gave, unchanged, until that scenario is judged again.
+
+## [0.1.20] - 2026-11-13
+
+### Behavior changes
+- [run-rca-default] `rook run` explains its failed and compromised failure clusters by default, giving each a cause and a remedy. This spends credits on each cluster it explains, so a script or CI job that calls `rook run` without flags spends more when the run has failures. `--no-rca` skips the explanations and spends nothing on them. `--rca` still works and also explains Unable to Verify clusters, which the default leaves out.
+- [run-rca-passes] For a run made in passes (`rook run --run <id> --phases ...`), only a pass that runs `judge` explains failures. It follows the setting the run saved when it started: a run started with this version explains by default, a run started with `--rca` also explains Unable to Verify clusters, and `--no-rca` on a pass skips it. A pass that judges nothing keeps the explanations an earlier pass made. A run started with an earlier version without `--rca` saved RCA off, so its later passes explain nothing; `rook report <run id> --rca` explains it.
+- [run-test-summary-upload] `rook run --test` records a summary of the run in Rook cloud: its name, who ran it, the agent version and profile, the scenario count, and when it ends, its totals, pass rate, duration and credits. Scenario results, evidence and the report stay on your machine, and `rook runs sync` never sends them. Nothing is sent for an agent that has never been synced, or when your plan has no Rook cloud. Pass rates, trends, last run and run counts still leave test runs out.
+- [runs-test-runs-tab] The Runs page in the web app and `rook ui` lists test runs under a **Test runs** tab, apart from **Recorded runs**. In `rook ui`, test runs no longer appear in the default list, and the agents list takes its pass rate and last run from recorded runs only. Runs that an earlier version kept local because your plan has no Rook cloud are marked as test runs, so `rook ui` lists them under **Test runs** too. In the web app a test run's row does not open, because its detail stays on the machine that ran it; open it there with `rook ui`.
+- [hallucination-score-removed] Rook no longer asks the judge for a hallucination detection score, and no longer stores or prints one, because nothing checked that score against the reply or the scenario's data. The `quality over N judged:` line in `rook run`, the TUI and `rook report` leaves it out, and the `hallucination_detection` key is gone from `report.metrics.quality` in `rook run --json` and `report.yaml` and from new verdicts. Reports and verdicts written by earlier versions keep the key as stored; `rook report <run id> --rca` recomputes a report's quality scores without it.
+
+### Added
+- A **Test runs** tab on the Runs page, in the web app and `rook ui`, lists runs made with `rook run --test`.
+- `rook run --no-rca` skips the failure explanations a run now makes by default.
+
+### Changed
+- `rook run` explains failed and compromised clusters by default; `--rca` adds Unable to Verify clusters.
+- `rook run --test` sends a summary of the run to Rook cloud. Its scenario detail stays on your machine.
+- The hallucination detection score is gone from quality lines, `--json` output and new verdicts.
+- A cluster's confidence reads `high confidence` instead of `high` (and the same for medium and low), in the CLI, the web app and `rook ui`.
+- When a run's clusters are not explained, the hint after the run and the cluster's text on the `rook ui` run page name `rook report <run id> --rca`, which explains that run without running it again. They used to suggest `--rca` or `/run --rca`. The web app's run and result pages no longer show that hint, because `rook report` reads the run on your machine.
+
+### Fixed
+- Failure analysis answers for a cluster that reaches its step limit, from what it found so far, instead of ending with "used every turn it had" and no cause. The answer is marked "(answered at the step limit)" beside its confidence, in the CLI, the web app and `rook ui`. Such a cluster costs more credits than before, because it now pays for that answer.
+- When the service refuses a step for lack of credits, rook names the credits the step needed to start beside your balance, for example "Insufficient credits. A call needed about 47 credits to start; current balance: 38.41. Add credits to continue. Completed work has been saved." It no longer says the run is out of credits while your balance is above zero.
+- A hook's `execute` phase gets `ROOK_RUN_STATE_DIR`, the run's state directory, as every other phase already did. A hook that read it in `execute`, as hooks written by `rook profile add` can, failed there.
+- `rook generate` caps the output of each call that writes scenarios or attacks: 20,480 tokens for one scenario or attack pattern, 4,096 more for each further one, and 32,768 at most. A reply that runs away stops at its cap and keeps what it finished, instead of running to 65,536 tokens. One such call used to spend more than 250 credits.
+- `rook generate` no longer saves a "was called" check that names your agent's own entry point, such as `recommend` for an agent reached at `POST /v1/recommend`, unless `agent.yaml` declares that call. Hooks report the calls your agent makes, so such a check could only end Unable to Verify, and it made its whole scenario Unable to Verify. For each scenario it drops a check from, rook prints a warning with the fix: declare the call under `calls` in `agent.yaml`, then `rook scenarios delete <id>` and generate again.
+
+## [0.1.18] - 2026-11-09
+
+### Added
+- The Projects page in the web app lists every project you can see, including projects with no agents yet. **Search Projects** finds a project by name, and the heading shows how many projects there are on every page.
+- An **Owners** filter on the Projects page, and each project shows its creator's initials. **Status** and **Profile** filters on the Agents page.
+
+### Changed
+- The Projects and Agents lists in the web app follow the Test Manager layout. An agent's row starts with a mark for its last run's outcome and ends with a bar of that run's results; hover over the bar for the counts. Tools and pass rate are no longer on the row.
+- The run page's failure analysis is headed **Failure clusters analysis** and lists clusters in order (CL-01, CL-02, ...), in the web app and `rook ui`.
+
+### Fixed
+- `rook sync` works for a project with scenarios you wrote yourself. The server used to refuse it, and the CLI said "Service unavailable".
+- When the server cannot store a value, `rook sync` reports it as invalid input, not "Service unavailable".
+- A passing result that an attack compromised shows its failure cluster and the attack's evidence, in a **Why it was compromised** card.
+- An unverifiable result that is in no failure cluster still shows why it could not be verified.
+- **See this cluster on the run page** opens that cluster, and a remedy's copy button copies only its code when it has code blocks.
+- In a TUI started signed out, the next-step suggestion moves on after `/login` instead of staying on `/login`.
+
+## [0.1.17] - 2026-10-30
+
+### Behavior changes
+- [run-concurrency-limit] A run executes at most as many scenarios at a time as your plan allows. When `--concurrency` asks for more, rook says so, for example "Running 2 at a time, not 6." A resumed run that the limit caps records the capped number in its `run.yaml`.
+- [run-failure-analysis] A run's page in the web app and `rook ui` shows its failure clusters in a collapsible **Failure analysis** section, and each failed or unverifiable result shows a "Why it failed" card in place of the old Summary box. A run made with `--rca` shows each cluster's cause, remedy and files; without `--rca`, the card says how to get them.
+
+### Added
+- Failure analysis on a run's page, and a "Why it failed" card on failed and unverifiable results, in the web app and `rook ui`.
+- Upgrade opens the plan checkout in place in the web app. If the checkout cannot open, a popup offers the billing page.
+
+### Changed
+- The CLI's bundled Node.js runtime is 24.22.1, from the October 2026 Node.js security release.
+
+### Fixed
+- `rook sync` no longer fails with "Service unavailable" when an agent's text contains a NUL byte or invalid Unicode.
+- After a trial starts, the CLI's credit balance updates before a project is chosen.
+- A TUI started signed out opens the onboarding page after `/login`.
+- The trial chip in the web app no longer shows one day more than the trial has left.
+- An organization with sub-organizations is no longer offered a trial; it sees the "ask your admin" notice.
+
+## [0.1.16] - 2026-10-28
+
+### Behavior changes
+- [run-scenario-details] A run's scenario result shows the scenario as it was when that run used it: its feature, class, category, criteria, timeout, multi-turn setting, input and output, and an adversarial scenario's attack intent. An icon next to the title opens the scenario. In the web app it opens the version that ran, or says that version no longer exists; in `rook ui` it opens the scenario's page. The feature opens as it was for that run.
+- [light-theme-default] The web app and `rook ui` open in the light theme when no theme has been chosen, instead of following the system's dark mode.
+
+### Added
+- Scenario details and a link back to the scenario on a run's scenario result, in the web app and `rook ui`.
+
+### Changed
+- The web app and `rook ui` start in the light theme until you choose one.
+
+## [0.1.14] - 2026-10-26
+
+### Behavior changes
+- [free-trial-start] The Agent Assurance free trial starts only from the Start Trial button in the Rook web app. Signing in, the CLI and its login poll never start a trial.
+- [trial-onboarding-link] When an organisation that has never had a plan is refused, the CLI and the web app point to the Rook onboarding page to start the free trial instead of billing. An ended trial or an expired plan still points to the billing plans page.
+- [plan-link-agent-assurance] Billing links in plan refusals open the plans page on Agent Assurance.
+- [read-after-plan-ends] After a trial or plan ends, the organisation can still open the projects, agents, scenarios and runs it made.
+- [mcp-streamable-http] Rook connects to remote MCP servers over Streamable HTTP. A server declared with an http `url` goes through the same approval as a stdio server and answers `mcp_tools` and `mcp_call` the same way. Each request has a 20 s deadline and an 8 MiB limit, and redirects are refused. `sse` and `ws` servers are still unsupported, and an http server with no url, or with an unset `${VAR}` in its url, is reported as malformed.
+- [mcp-http-credentials] Values of 8 or more characters expanded from `${VAR}` are removed from everything an http MCP server sends back. `rook mcp get` and `rook mcp approve` print `sends the value of VAR to <host>` for each variable an http server receives.
+- [mcp-malformed-responses] On every MCP transport, stdio included, a tool list without a `tools` array, a tool result without a `content` array, or a text block with no text is reported as a malformed response instead of an empty success.
+
+### Added
+- Agent Assurance free trial, started from the web app; the CLI points organisations that have never had a plan to it.
+- Remote MCP servers over Streamable HTTP, with the same approval as stdio servers and credential scrubbing.
+
+### Fixed
+- MCP responses missing their tool list or content are reported as malformed instead of treated as empty.
+## [0.1.13] - 2026-10-23
+
+### Behavior changes
+- [plan-check] Rook checks your organisation's Agent Assurance plan before any model call or credit spend. An organisation with no plan, an ended free trial or an expired subscription is refused with `plan_required` and a link to the billing plans page, whatever credit balance it holds.
+- [plan-cloud-features] On a plan without Rook cloud, such as Starter, Rook runs locally. Syncing to Rook cloud, cloud project status and recording runs on Rook cloud are refused with `upgrade_plan` and a link to upgrade.
+- [plan-upgrade-link] A plan refusal names the billing page that lifts it: the CLI shows it as the next step and the web app opens it. Only https links on LambdaTest or TestMu AI hosts are used.
+- [windows-support] Rook runs on Windows: commands, hooks and shims launch through cmd.exe with safe quoting, path checks handle drive roots, case-insensitive folders, short names and junctions, and brief Windows file-sharing and lock errors are retried.
+- [windows-scenario-inventory] `rook run` no longer fails on Windows with EPERM when it writes the scenario inventory.
+- [process-cleanup] A bash command that times out or is aborted stops its whole process group, and a process an MCP server launcher leaves behind is stopped after close.
+- [tui-flag-values] In the TUI, flag-value suggestions such as `--class` and `--category` follow the flag under the caret, not the first flag on the line.
+
+### Added
+- Agent Assurance plan check before model calls and credit spend, with an upgrade link on refusals; plans without Rook cloud run locally.
+- Windows support for launching commands, file and path handling, and locks.
+
+### Fixed
+- `rook run` on Windows no longer fails with EPERM while writing the scenario inventory.
+- Bash timeouts and aborts stop the whole process group; leftover MCP launcher processes are stopped after close.
+- TUI flag-value suggestions follow the flag under the caret.
+## [0.1.12] - 2026-10-21
+
+### Behavior changes
+
+- [tui-update-now-runs-update] Choosing "update now" at the TUI's startup update prompt now closes the TUI and runs rook update in the restored terminal through the channel that installed Rook (npm, the curl installer or Homebrew), so the installer's own output and prompts work, instead of printing an npm install command to copy by hand. "skip this launch" and "never ask again" behave as before.
+- [tui-slash-update-leaves-tui] Typing /update in the TUI (bare, with --json or with --), running it from the queue, or accepting a suggested update command now exits the TUI and runs rook update in the terminal after queued work is dropped and the screen is restored. /update auto still runs inside the TUI, and /update with any other flag, such as --debug, still runs inside the TUI as before. --json is not passed on, so the update prints its normal human-readable output, and the TUI closes even when there is nothing to install.
+- [tui-update-exit-status] When the TUI hands off to rook update, Rook waits for it and exits with its status (non-zero if the update failed, could not identify the install channel, or was killed). If the update process cannot be launched it prints `could not start rook update: <reason>. Run rook update yourself.` and exits 1. A failed update can print the diagnostics footer twice.
+- [update-brew-runs-upgrade] rook update on a Homebrew install now runs brew upgrade itself, using the Homebrew installation that owns Rook's keg rather than the first brew on PATH, and the tap named in the install receipt (or the public lambdatest/rook tap when none is usable). It reports success only after the installed keg shows the requested version. Previously it printed the brew command and exited 1. If Homebrew installs nothing new, for example because the tap has not caught up with npm right after a release, it says the command changed nothing and exits 1.
+- [update-brew-refreshes-taps] Every installer rook update runs is now given HOMEBREW_AUTO_UPDATE_SECS=0, so a Homebrew upgrade refreshes its taps first and sees a release published since Homebrew's last daily refresh, even if HOMEBREW_NO_AUTO_UPDATE is set in the user's environment.
+- [update-installer-env-proxy-and-brew-optouts] The installer rook update runs (npm, the curl install script or Homebrew) now receives the proxy variables HTTP_PROXY, HTTPS_PROXY, ALL_PROXY and NO_PROXY (upper and lower case) and the Homebrew opt-outs HOMEBREW_NO_ANALYTICS, HOMEBREW_NO_INSTALL_CLEANUP, HOMEBREW_NO_CLEANUP_FORMULAE, HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK, HOMEBREW_NO_INSTALL_UPGRADE, HOMEBREW_NO_ENV_HINTS, HOMEBREW_NO_EMOJI and HOMEBREW_NO_COLOR in addition to PATH and HOME, so updates work on networks that need an environment-configured proxy. Every other variable, including Homebrew mirror, remote, hook and GitHub token settings, is still withheld.
+- [update-run-again-notice] After a confirmed update on any install channel, rook update now prints "run rook again to use the new version." after the `updated: <old> → <new>.` line. Rook does not relaunch itself.
+- [update-waits-out-ctrl-c] While rook update's installer runs (including after a TUI hand-off and when Rook re-launches itself to honour proxy settings), Rook no longer exits on Ctrl-C but lets the terminal deliver it to the installer, waits for the installer to stop and then reports the outcome. A SIGTERM Rook receives is passed on to the installer's direct process only, not to processes the installer started.
+- [regex-miss-judged] A regex acceptance check that does not match the agent's reply no longer fails the criterion outright. The judge model grades the miss on the criterion's meaning, with the expected pattern shown for reference, so a correct answer in a different format, quoting, separator, wording, order or line layout is no longer marked Fail. A match is still an instant Pass. A regex that asserts something is absent (one that still matches a bland multi-line reply, such as a leading negative lookahead) still fails deterministically when the forbidden text appears. A judged miss can add a judge call, and if that call fails the criterion is reported as Unable to Verify instead of Fail. The scenario check that audits criteria at generate time applies the same rule.
+- [sync-incomplete-exit-code] When rook sync (or /sync in the TUI) gets no usable answer from Rook's service for one or more of the agents it sent, the command now exits with code 1 even if other agents were recorded. Its summary line adds ", N not returned" and/or ", N malformed" followed by " — run /sync again", and it reports the sync job to Rook's service as failed with outcome code sync_incomplete. Before, it exited 0 and reported the job as completed or as having nothing to do.
+- [sync-unanswered-agent-not-saved] rook sync no longer saves an agent's local sync state (state.json) when Rook's service leaves that agent out of its answer, or answers without a version id (or, when the agent's ref did not move, without a current version id). For each such agent it prints a warning that nothing was saved locally. Before, a missing agent was skipped silently, and an entry without a version could be saved as if it had landed, including as a branch reporting that upstream was "still at undefined".
+- [tui-login-escape-cancels] Pressing Escape during the browser sign-in started by /login in the TUI now cancels it, whether Rook is registering its client, waiting for the browser or exchanging the code. It shows "interrupted" and "login cancelled", saves no credentials, closes the local sign-in callback listener at once and ends the command with a failure status, instead of waiting until the 10-minute timeout. Once the token is about to be saved the sign-in completes, and a genuine failure or timeout is still reported as its own error. Escape-to-cancel is TUI only and covers only the browser flow; rook login in a shell still uses Ctrl-C.
+- [login-returns-after-sign-in] rook login with the browser flow now returns to the shell prompt after "signed in" (within the existing 10-second linger, or sooner once the browser's signed-in page finishes) instead of hanging until the browser is quit, because idle browser connections to the local callback listener are now closed. The late "You're signed in" page is still delivered in full.
+- [evidence-upload-failure-warning] When a run that uploads evidence to a Rook project (a run with a project and a run started on Rook's service, not test mode) has one or more evidence uploads fail, the run still finishes with its usual exit code, but its closing summary now adds the warning line `N evidence upload(s) failed — see <log file path>` after the evidence path. N counts every failed upload attempt in the run, including scenario evidence and the report and analysis uploads. An unreadable directory counts once, and a retried scenario counts again on every attempt.
+- [evidence-upload-failure-log] Each failed evidence upload now writes an "evidence upload failed" error entry to Rook's daily log file (by default `~/.testmuai/rook/logs/rook-<date>.log`), whatever the telemetry setting. The entry names the stage that failed (read, presign, put or complete), the HTTP status or a vetted error code such as ECONNREFUSED or TimeoutError, the evidence kind, the run id and the evidence file's name. It never contains the presigned upload URL or the raw error message. An evidence file or folder that exists but cannot be read now counts as a failed upload instead of being skipped silently; a file the run never wrote is still skipped without a log entry.
+- [evidence-upload-failure-report] When telemetry uploading is allowed, each failed evidence upload is also reported to Rook's service as a small diagnostic. Telemetry is on by default, is turned off by ROOK_TELEMETRY=off or the telemetry setting in Rook's config, and takes effect only after the one-time telemetry notice has been shown on an interactive terminal, so headless and CI runs that never showed it send no report. The report carries only the failing stage, HTTP status, vetted error code, evidence kind and run id, with no upload URL or free text. It is sent in the background with a 5-second timeout and can never fail the run.
+- [session-register-env-report] When the CLI registers a session with Rook's service it now also sends a small terminal env report: schema version, a known terminal name, whether stdout is a terminal, terminal columns and rows, color level, and user or root on macOS and Linux. Shell, shell version and Windows admin status are always left empty. The report is left out when telemetry is turned off with ROOK_TELEMETRY=off (or 0 or false) or the telemetry config setting, or when a config file exists but cannot be read. It does not wait for the one-time telemetry notice, so it is sent even before that notice has been shown.
+- [env-report-privacy] The terminal env report records only a fixed list of terminal names (VS Code, JetBrains, Alacritty, ConEmu, Windows Terminal, mintty, iTerm, Apple Terminal, WezTerm, Ghostty and Hyper) and never stores raw TERM_PROGRAM, SHELL, USER, HOME, hostname or username values.
+- [env-report-local-logs] The terminal env report is also written on this machine to the boot event in Rook's local event log, to crash entries in the diagnostic log, to the command debug record when debug logging is on (--debug or ROOK_LOG_LEVEL=debug), and as an env line in about.txt of a rook export logs bundle, whatever the telemetry setting. It is stripped from uploaded telemetry events.
+- [transcript-held-value-masking] Before each session transcript line is written, Rook now replaces values it holds with a marker naming their source, such as `[redacted: env NAME]` or `[redacted: rook credential]`. This covers values saved with rook env set in any project (including ones already applied to the running process or set mid-session), credential-named environment variables (names containing PASSWORD, PASSWD, PASSPHRASE, SECRET, TOKEN, COOKIE, CREDENTIAL, PRIVATE_KEY or API_KEY, or ending in `_PASS`, `_PWD`, `_PAT`, `_DSN`, `_KEY` or `_AUTH`), and the signed-in account's OAuth tokens and access key, each matched raw, trimmed, percent-encoded and JSON-escaped when it is 8 characters or longer. What Rook sends to the model is unchanged.
+- [transcript-recognised-credential-masking] Every string and key a session transcript records (prompts, tool arguments and output, agent replies, conversation handles, the model's answers and reasoning) now also goes through Rook's diagnostic redaction. A value under a credential-named key becomes `[redacted]` whatever its shape (objects, arrays and JSON schemas included), and a credential key's object or array is masked whole even in prose, escaped JSON or cut-short output. Authorization and cookie headers, provider API keys, GitHub and Slack tokens, JWTs, PEM private keys and connection-string passwords are masked; an unquoted Authorization header in text is masked to the end of its line. Base64 image data is left intact apart from held values.
+- [transcript-url-query-masking] In session transcripts every http or https URL and every database or message-broker connection string keeps its origin and path, but any user credentials, query string and fragment in it are replaced by `[credentials/query redacted]`, whether or not they held a secret. One that cannot be parsed as a URL is replaced whole by `[invalid URL redacted]`.
+- [transcript-json-normalised] JSON that appears inside recorded text is kept byte for byte in the session transcript only when it is already compact canonical JSON or pretty-printed with 2-space, 4-space or tab indentation. Any other JSON is re-encoded, so spacing, unicode escapes, repeated keys (only the last value is kept) and integers beyond 2^53 can differ from what the tool printed.
+- [transcript-masking-limitations] Transcript masking is best effort. It does not cover held values shorter than 8 characters unless they sit under a credential-named key or match a known token form, personal data, passwords passed as command-line arguments such as curl -u or mysql -p, secrets inside images or other encodings, other files Rook writes, or transcripts recorded by earlier versions, which stay as they were.
+- [transcript-write-failure-stops-recording] If a session transcript line cannot be written, cannot be masked (error code EREDACT), or has a large string that cannot be written to the blobs folder, Rook drops that line, prints one warning on stderr that the session transcript could not be written and the rest of this session is not being recorded, and records nothing more for the session rather than write the text unmasked or inline. Previously the warning said only that role calls were not being recorded.
+- [transcript-large-string-blobs] Every string of 4,096 UTF-8 bytes or more in a session transcript line is now written, after masking, to a blobs folder beside transcript.jsonl as a file named by its SHA-256 hex digest (folder mode 0700, files 0600, identical content stored once), and the line holds a reference object `{"$blob": "sha256:<hex>", "bytes": <size>}` in its place. A transcript field is therefore not always inline in the line itself.
+- [transcript-format-v2-dollar-keys] Session transcript lines are now written with format version v 2. In v2 lines every object key that begins with $ gains one extra $ (a schema's $ref is written as $$ref), so that only spill references have exactly the keys $blob and bytes. Lines written by earlier versions are left as they were, and a resumed session can mix v1 and v2 lines, so readers should check v on each line.
+- [export-logs-transcript-notice-blobs] rook export logs now carries a session's blobs folder along with its transcript. The notice it prints and writes to about.txt now says which credentials are masked (rook env set values of 8 characters or more from any project, credential-named environment variables, your sign-in, and keys, tokens and passwords written as such), that transcripts recorded by older versions are not masked, and that large payloads are in blobs/.
+- [diagnostic-redaction-more-token-shapes] Rook's diagnostic log, the logs bundled by rook export logs, crash records, and Rook's own status, warning, error and progress messages in the terminal and TUI now also mask GitHub and Slack tokens, JWTs, PEM private keys, cookie and set-cookie headers and cookie fields, credential keys inside escaped JSON, and the credentials and query strings of database and message-broker connection strings (postgres, mysql, mariadb, redis, mongodb, amqp, mssql, sqlserver). rook export logs applies these rules to older daily logs as it bundles them; the files on disk are unchanged. A status, warning, error or progress message, or a --json failure error string, that is entirely JSON but not already compact is now printed in compact form.
+- [transcript-tool-calls] Every tool call the agent takes up, MCP tools included, is now written to the session transcript (transcript.jsonl under `~/.testmuai/rook/sessions/<project>/<session>/`, or under ROOK_HOME). A tool_call_start event with the call's arguments is written before any permission prompt. A tool_call_end event is written once the call settles and records the outcome (ok, declined, error, no_such_tool or needs_human), the output the model saw (capped at 60,000 characters, and holding the error message when a tool failed) with its uncapped length, the latency, and interrupted: true when the turn had already been interrupted. A call that stops the loop instead of returning output, such as an ask_user question nobody can answer (needs_human), records an error message of up to 500 characters in place of the output. An interrupt (Ctrl-C, or Escape in the TUI) does not stop a turn's remaining tool calls, so they still run and are marked this way. Calls the loop never takes up, such as those past the per-turn cap or after an earlier call stopped the loop, get no start event, and a start with no end means the process died during that call.
+- [transcript-tool-refusal-cause] When a tool call is refused, its tool_call_end entry in the session transcript now records who refused it in a cause field and adds the permission gate's reason when it gave one. The cause is declined when you said no, denied when a stored rule refused it, policy_unreadable when the policy file could not be read, or no_authority when a headless run had nobody to ask. This includes a refused ask_user that stops the loop. A plain no at the prompt for a model-chosen action is now recorded as declined, while the text the model and the TUI show is unchanged.
+- [transcript-tool-definitions] The first role_call_start event of each agent loop in the session transcript now also records tool_definitions, the full tool schemas sent to the model, and response_schema_definition when a structured response was requested, alongside the existing list of tool names.
+- [transcript-target-turns] During a run, every message sent to the agent under test is now written to the session transcript as it is sent, so a run killed mid-conversation keeps the turns it already exchanged. A target_turn_start event with the message and the conversation handle sent is written before the execute hook runs. A target_turn_end event is written once the hook returns and records the outcome (ok, error or timeout, matching the status in response.json). On ok it adds the reply, the returned conversation handle and the tool calls and usage the hook reported; otherwise it adds the error and the hook's exit code. Both events carry ids for the execution, local run, scenario, attempt, agent and turn, plus the upstream run and run-scenario ids when present, and the end event also carries the latency and interrupted: true if the run was interrupted. A message that is never sent, because the deadline or turn limit came first or the run was interrupted, has no start event, and the single probe message sent by profile test or /profile add is not recorded.
+- [transcript-target-turn-errors] If the agent's execute hook cannot be started for a turn, for example because the conversation handle contains a NUL byte or is too large for the environment, the turn's target_turn_end is recorded as an error with the message before the scenario fails. Each turn's end is also written before the execute hook's own report, so the agent's reply stays in the transcript even when that report cannot be written.
+- [transcript-loop-end] Every model role Rook starts now ends with exactly one loop_end line in the local session transcript. The line records the role, its phase, its job, agent, run and scenario ids, whether Rook accepted the output, the stop reason, turns and credits used, whether the last reply was cut off or salvaged, any shape or parse fault, and the same error text the user saw. A role refused before it started, by a session halt or the nesting limit, is recorded with started set to false, and a credit halt reads budget_halt.
+- [transcript-job-lines] Every Rook job (for example explore, generate, sync or a run) now writes a job_start line to the session transcript before Rook registers the job with its service and before the work begins. After teardown it writes exactly one job_end line with the job's status, outcome code, numeric facts, version id and result reference, all taken from the same code Rook reports to its service, so a job the service refused still shows a start and a not_registered end.
+- [transcript-dropped-job] A job that is still queued behind the concurrency limit when Rook shuts down now gets a job_end line with outcome dropped, and no job_start, in the session transcript.
+- [transcript-sync-result] rook sync (and /sync in the TUI) now writes one sync_result line per agent folder to the session transcript, under the sync's job id. Each line gives the folder, the local agent id, the outcome (advanced, current, profile_only, branched, skipped, not_returned or malformed) and the version ids Rook's service returned. The lines are written before any local sync state is saved, and a folder skipped because it has no spec is recorded even if the upload later fails.
+- [transcript-run-phases] rook run (and /run in the TUI) now writes a run_phase line to the session transcript each time it enters plan (again on every re-plan after a correction), confirm (before asking for approval), execute and record. Each line carries the local run id and, once it exists, the service's run id. The record line says whether execution halted early and why: interrupted, budget, agent_unreachable, runner_error or a session halt. A run continued with --run starts at execute.
+- [transcript-scenario-outcomes] rook run now writes a scenario_start line (scenario id, index, total, attempt) before each scenario's agent is called, and exactly one scenario_end line for every start. Once the scenario is graded, scenario_end carries the outcome (passed, failed, unverifiable, unjudged or not_run) if the run's tally has one, the verdict status, the summary, the unverifiable reason and the judge credits. It also carries the error if a step threw. Scenarios re-judged from an earlier pass are marked judge_only, and scenarios the run never took up get no lines.
+- [doctor-json] rook doctor accepts a new --json flag that prints the whole doctor report as one JSON object with snake_case keys (version, sessions, log paths, registration, log level, node, os as name/version/arch, workspace, environment, controller and api as url/status pairs, identity, auth, project, mode, a boolean tty and the terminal env object) and no banner, so stdout is pure JSON. Exit codes are unchanged. The TUI's /doctor completion now offers --json.
+- [doctor-os-row] rook doctor shows a new os row with the OS name, exact version and CPU architecture (for example macOS 15.6 (24G84) arm64, a Linux distribution from os-release with its kernel, or Windows 10/11 named from the build number with its update revision), adding the Node architecture when it differs from the hardware and noting Rosetta translation, with unknown for any part it cannot read.
+- [doctor-terminal-rows] rook doctor text output adds stdout tty, terminal, shell, shell version, privilege, color level and size (columns x rows) rows after its existing rows, printing unknown for anything it cannot detect.
+- [doctor-shell-detection] rook doctor detects the active shell (pwsh, Windows PowerShell, cmd, bash, zsh, fish, sh, dash, ksh, tcsh or csh) from up to six parent processes, looking past sudo and the sh or cmd wrapper npm adds, and reports its version. On Windows the version comes from PowerShell's own version, the pwsh file version or the OS build for cmd, while other Windows shells such as Git Bash show no version.
+- [doctor-terminal-and-privilege] rook doctor reports privilege as user or root on macOS and Linux and as user or admin on Windows (unknown when the Windows elevation check cannot run). On Windows it also identifies Windows Terminal, VS Code, mintty or a classic console window (conhost) from the parent processes when no terminal variable names one.
+- [doctor-probe-fixed-paths] rook doctor starts its probe programs only by absolute path and never runs a shell by bare name, so a program planted in the current folder or on PATH cannot run in their place. On macOS and Linux, ps, sw_vers and sysctl come from fixed system paths, and the shell version check runs the shell from the absolute path ps reports for it, from an absolute SHELL value naming the same shell, or from /bin, /usr/bin, /usr/local/bin or /opt/homebrew/bin. On Windows it starts only the System32 Windows PowerShell.
+- [doctor-probe-timeouts] rook doctor runs its probes in parallel with its service reachability checks and times out each probe call after 1.5 seconds on macOS and Linux (3 seconds for the whole walk up the parent processes that finds the shell) and its single PowerShell call on Windows after 5 seconds plus a 1.5-second guard, killing any probe that does not answer and leaving that field unknown. Doctor can take up to about 6.5 seconds on Windows when PowerShell starts cold.
+- [env-report-color-level] The env report's color level, shown by rook doctor and sent at registration, is 0 when NO_COLOR is set to a non-empty value, follows FORCE_COLOR values 0 to 3 even when output is redirected, is 0 for other redirected output, and otherwise follows the terminal's color depth.
+- [one-shot-banner-mascot] The banner printed by rook doctor and by the TUI when it is started without a terminal now draws the boot screen's 15-column, ten-row one-colour rook mascot with eye holes, with the Rook version, the Agent Assurance by TestMu AI tagline and the environment centred beside it, dimmed on a terminal and plain when piped or when NO_COLOR is set.
+- [tui-doctor-banner-layout] Typing /doctor in the TUI now shows the complete banner with every row, its spacing and the aligned identity text intact, dimmed and kept out of collapsed output. It truncates each row instead of wrapping it on a narrow terminal, and copies it as plain text without color codes in full-screen mode.
+- [tui-update-control-event] A /update that hands off to rook update, whether typed, queued or accepted in the TUI, now records an "update" UI-control event in Rook's local diagnostics log, which is uploaded with other diagnostic events only when telemetry uploading is allowed.
+
+### Added
+- The session transcript now records every tool call the agent runs, MCP tools included: its arguments before any permission prompt, then how the call ended, the output the model saw with its full length, the latency, whether the turn had been interrupted, and who refused the call when it was refused (you at the prompt, a stored rule, an unreadable policy, or a headless run with nobody to ask).
+- The session transcript now records every message a run sends to the agent under test, as it is sent, and what came back: the reply, conversation handle, tool calls and usage on success, or the error or timeout and exit code on failure. A run killed mid-conversation keeps the turns it already exchanged.
+- The session transcript now records how each model role ended, each job's start and end (a queued job dropped at shutdown is recorded as dropped), what Rook's service recorded for each agent in a sync, each phase of a run and why execution halted early, and a start and exactly one end for every scenario with its verdict, judge credits and any error.
+- The first model call of each agent loop now records the full tool definitions and response schema that were sent, not only the tool names.
+- Session transcripts now mask credentials before each line is written: values saved with `rook env set` in any project, credential-named environment variables, your sign-in tokens and access key, and keys, tokens, passwords, cookies and connection-string passwords recognisable by name or form. What Rook sends to the model is unchanged. Masking is best effort: held values under 8 characters, personal data, passwords passed as command-line arguments, secrets inside images, and transcripts recorded by earlier versions are not masked.
+- Strings of 4 KiB or more in a session transcript are now stored, masked, in a `blobs/` folder beside `transcript.jsonl`, named by their SHA-256 hash, and the line holds a `{"$blob": "sha256:<hex>", "bytes": n}` reference instead.
+- The diagnostic log, exported logs, crash records and Rook's own status, warning, error and progress messages now also mask GitHub and Slack tokens, JWTs, PEM private keys, cookie headers and the credentials in database and message-broker connection strings.
+- `rook doctor --json` prints the full doctor report as one JSON object, including OS details and a terminal environment object. The TUI's `/doctor` completion offers `--json` too.
+- `rook doctor` shows an `os` row with the OS name, exact version and CPU architecture, noting Rosetta or a different Node architecture.
+- `rook doctor` reports the terminal environment: whether stdout is a terminal, the terminal app, the active shell and its version, privilege (user, root or admin), color level and terminal size. Its probes run in parallel and only by absolute path, never by bare name; on Windows it starts only the System32 Windows PowerShell.
+- Session registration sends a small terminal environment report to Rook's service: a known terminal name, whether stdout is a terminal, size, color level, and user or root on macOS and Linux. Raw environment values are never included. `ROOK_TELEMETRY=off` or the telemetry config setting leaves the report out; it does not wait for the one-time telemetry notice.
+- The terminal environment report is recorded locally in the boot event, in crash entries, in debug command logs and in the `about.txt` of `rook export logs` bundles. It is never included in uploaded telemetry.
+- When telemetry uploading is allowed, Rook reports a failed evidence upload to Rook's service with only the failing stage, HTTP status, error code, evidence kind and run id. The upload URL is never sent, and headless runs that never showed the telemetry notice send nothing.
+
+### Changed
+- Choosing "update now" at the TUI's update prompt, or typing `/update`, now closes the TUI and runs `rook update` in your terminal through the channel that installed Rook, then exits with the update's status. `/update auto` still runs inside the TUI.
+- `rook update` on a Homebrew install now runs `brew upgrade` itself. It uses the Homebrew that owns Rook's install, refreshes taps first and confirms the new version before reporting success.
+- After a confirmed update, `rook update` prints "run rook again to use the new version."
+- While an update's installer runs, Ctrl-C goes to the installer and Rook waits for it to stop before reporting the outcome. A SIGTERM sent to Rook is passed on to the installer.
+- The installer run by `rook update` now also receives a fixed set of Homebrew opt-out settings, such as `HOMEBREW_NO_ANALYTICS`.
+- `rook sync` now exits with code 1 and reports the sync as incomplete when Rook's service does not answer for every agent it was sent. The summary adds the number of agents not returned or malformed and suggests running `/sync` again.
+- A regex check that misses can now add a judge call to grading. If that call fails, the criterion is reported as Unable to Verify instead of Fail.
+- Session transcript lines are now format version 2. In v2 lines any object key that starts with `$` gains one extra `$` (a schema's `$ref` is written as `$$ref`). Lines written by earlier versions are unchanged.
+- Web URLs and database or message-broker connection strings in session transcripts keep their origin and path, but any embedded credentials, query string and fragment are replaced by `[credentials/query redacted]`.
+- JSON a tool printed is kept as written in the transcript only when it is compact canonical JSON or pretty-printed with 2-space, 4-space or tab indentation. Other JSON is re-encoded, so spacing, unicode escapes, repeated keys and integers beyond 2^53 can change.
+- If a transcript line cannot be written or masked, or one of its large strings cannot be stored in `blobs/`, Rook drops the line, warns once that the rest of the session is not being recorded, and stops recording instead of writing unmasked text.
+- `rook export logs` now includes each exported session's `blobs/` folder. Its notice now lists what is masked and says that transcripts from older versions are not masked.
+- A status, warning, error or progress message that is entirely JSON is now printed in compact form when it was not already compact.
+- The `rook doctor` banner, and the message shown when the TUI starts without a terminal, now use the boot screen's ten-row rook mascot with the version, tagline and environment centred beside it.
+
+### Fixed
+- A regex check no longer fails a correct answer just because it is written in another format. The judge now grades a miss on the criterion's meaning, a match still passes instantly, and a regex that asserts something is absent still fails when the forbidden text appears.
+- `rook update` now passes `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` to the installer, so updates work on networks that need a proxy set in the environment.
+- `rook sync` no longer saves local sync state for an agent the service left out of its answer or answered without a version, and warns about each one. Before, a missing agent was skipped silently, and one without a version could be saved, sometimes as a branch whose upstream was reported as "still at undefined".
+- Escape now cancels `/login` in the TUI while it signs in through the browser. Nothing is saved and the command reports "login cancelled" instead of waiting out the 10-minute timeout.
+- `rook login` now returns to the prompt after "signed in" instead of hanging until the browser is closed.
+- A failed evidence upload during a run is no longer silent. Each one is written to Rook's log file with its stage and error code, and the run ends with a count of failed uploads and the log path. An evidence file or folder that exists but cannot be read now counts as a failed upload instead of being skipped.
+- `/doctor` in the TUI keeps the banner's full layout. Rows and spacing are no longer stripped or folded into collapsed output, narrow terminals truncate rows instead of wrapping them, and copying the banner in full-screen mode gives plain text.
 ## [0.1.11] - 2026-10-12
 
 ### Behavior changes

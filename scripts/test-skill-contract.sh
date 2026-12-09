@@ -20,7 +20,7 @@ if a == ['--version']:
  print(case.get('version', '0.1.1'))
 elif a and a[0] in ['login', 'project', 'agent', 'explore', 'generate']:
  print('synthetic setup')
-elif a == ['sync', '--yes']:
+elif a == ['sync']:
  pathlib.Path('synced').touch()
 elif a and a[0] == 'run':
  if not pathlib.Path('synced').exists():
