@@ -274,6 +274,61 @@ def test_unprefixed_base_url_is_ignored(monkeypatch):
     assert _config()[1] == "https://api.z.ai/api/anthropic"
 
 
+LEGACY_KEY_VARS = (
+    "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_ENDPOINT", "OPENAI_API_KEY", "OPENAI_INDIA_API_KEY",
+    "OPENAI_CHAT_ENDPOINT", "OPENAI_BASE_URL", "OPENAI_ENDPOINT", "OPENAI_CHAT_MODEL", "OPENAI_MODEL",
+)
+
+
+def test_generic_key_never_goes_to_an_exported_legacy_endpoint(monkeypatch):
+    # LLM_API_KEY from .env must not be sent to an endpoint the shell exported for
+    # another tool (a Claude Code proxy, the OpenAI SDK, OpenRouter, LiteLLM...).
+    import pytest
+    from incident_scribe.llm import ModelError
+
+    for name in MODEL_VARS + LEGACY_KEY_VARS:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("LLM_API_KEY", "generic-key")
+    monkeypatch.setenv("LLM_MODEL", "some-model")
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://proxy.example")
+    monkeypatch.setenv("GEMINI_ENDPOINT", "https://proxy.example")
+    monkeypatch.setenv("OPENAI_CHAT_ENDPOINT", "https://proxy.example")
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://proxy.example")
+    monkeypatch.setenv("OPENAI_ENDPOINT", "https://proxy.example")
+
+    assert _config() == ("anthropic", "https://api.z.ai/api/anthropic", "generic-key", "some-model")
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    assert _config()[1] == "https://generativelanguage.googleapis.com/v1beta"
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    assert _config()[1] == "https://api.openai.com/v1/chat/completions"
+    monkeypatch.setenv("LLM_PROVIDER", "responses")
+    with pytest.raises(ModelError, match="LLM_BASE_URL"):
+        _config()
+
+
+def test_legacy_key_never_goes_to_the_generic_endpoint(monkeypatch):
+    # The reverse: a provider key exported in the shell is not sent to LLM_BASE_URL.
+    import pytest
+    from incident_scribe.llm import ModelError
+
+    for name in MODEL_VARS + LEGACY_KEY_VARS:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("GLM_API_KEY", "legacy-key")
+    monkeypatch.setenv("GLM_MODEL", "glm-5.3")
+    monkeypatch.setenv("LLM_BASE_URL", "https://other.example")
+    with pytest.raises(ModelError, match="LLM_API_KEY"):
+        _config()
+
+
+def test_legacy_names_still_work_together(monkeypatch):
+    for name in MODEL_VARS + LEGACY_KEY_VARS:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://glm.example/api/anthropic")
+    monkeypatch.setenv("GLM_API_KEY", "legacy-key")
+    monkeypatch.setenv("GLM_MODEL", "glm-5.3")
+    assert _config() == ("anthropic", "https://glm.example/api/anthropic", "legacy-key", "glm-5.3")
+
+
 def test_zai_claude_guide_aliases(monkeypatch):
     # The alias is only consulted when no higher-precedence model variable is
     # set — delete them explicitly, since importing the CLI elsewhere in this

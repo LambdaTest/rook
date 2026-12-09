@@ -100,9 +100,14 @@ Any other model is set with three variables, whichever provider it uses:
 With those set and no `LLM_PROVIDER`, the desk speaks the Anthropic Messages API
 (it adds `/v1/messages` to `LLM_BASE_URL`), which covers GLM through Z.AI. For
 another kind of API, also set `LLM_PROVIDER`: `gemini`, `openai` (Chat
-Completions) or `responses`. The older provider-specific names
-(`ANTHROPIC_BASE_URL`, `GLM_API_KEY`, `GEMINI_API_KEY` and so on) are still read
-as fallbacks.
+Completions) or `responses`.
+
+A key and the URL it is sent to always come from the same set of names. Once
+`LLM_BASE_URL` or `LLM_API_KEY` is set, only those two are used, so a key in
+`.env` is never sent to an endpoint your shell exported for another tool. The
+older provider-specific names (`ANTHROPIC_BASE_URL` with `GLM_API_KEY`,
+`GEMINI_ENDPOINT` with `GEMINI_API_KEY`, and so on) are read only when neither
+is set.
 
 If `LLM_PROVIDER` is omitted, the adapter selects Anthropic/GLM, Gemini,
 Responses, LambdaTest (when `GATEWAY_URL`, `LT_USERNAME` and `LT_ACCESS_KEY` are

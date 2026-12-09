@@ -121,7 +121,7 @@ Settings come from `.env`; real environment variables win.
 | `LT_USERNAME` / `LT_ACCESS_KEY` | LambdaTest credentials, sent as HTTP Basic auth |
 | `LT_MODEL` | gateway model (default `auto`) |
 | `LLM_BASE_URL` | any other model API's base URL (blank = the provider's default; `https://api.z.ai/api/anthropic` unless `LLM_PROVIDER` says otherwise) |
-| `LLM_API_KEY` | any other model API's key |
+| `LLM_API_KEY` | any other model API's key; it is sent only to `LLM_BASE_URL` (or the default), never to an older `ANTHROPIC_BASE_URL`-style variable |
 | `LLM_MODEL` | any other model's name |
 | `LLM_TIMEOUT` / `LLM_RETRIES` | model timeout in seconds (default 120) and retries (default 1) |
 | `MCP_TIMEOUT` | ops-directory call timeout in seconds (default 30) |
