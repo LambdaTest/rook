@@ -124,7 +124,7 @@ curl -fsSL https://raw.githubusercontent.com/LambdaTest/rook/main/install.sh | b
 npm install -g @testmuai/rook@latest
 ```
 
-**Upgrade and uninstall** — `rook update` checks for a newer release and installs it through the channel you installed with (Homebrew, the shell installer or npm); run `rook` again afterwards.
+**Upgrade and uninstall** — `rook update` checks for a newer release and installs it through the channel you installed with (Homebrew, the shell installer or npm); run `rook` again afterwards. Upgrading from 0.1.29 or earlier: 0.1.30 reads only `rook.scenario.v1` scenario files, so run `rook migrate` once in each project and commit the converted files.
 
 | Installed with  | Upgrade                                | Uninstall                                        |
 | --------------- | -------------------------------------- | ------------------------------------------------ |
@@ -190,13 +190,14 @@ You do not have to run the commands in order. Ask for a later step and `rook` pl
 | `/project`                     | list projects, `use <name or id>` one, or `create <name>` one                |
 | `/explore`                     | read the codebase — find agents and what they do                             |
 | `/agent`                       | list agents, switch the active one                                           |
-| `/generate`                    | write scenarios for the active agent                                         |
+| `/generate`                    | write scenarios for the active agent; headless needs `--total N`             |
 | `/profile`                     | how to invoke it — `add <name>` (paste a curl), `use`, `test`, `fix`, `show` |
 | `/sync`                        | record the project upstream — every agent, as one write                      |
 | `/run`                         | execute scenarios against the live agent                                     |
 | `/report`                      | what a run found, and — with `--rca` — why                                   |
 | `/ui`                          | the hosted results view; `--local` for the on-disk viewer                    |
 | `/scenarios`                   | list, exclude, include, delete                                               |
+| `/migrate`                     | convert old scenario files to `rook.scenario.v1` — once, after upgrading     |
 | `/status`                      | where this machine stands against upstream — what is stale or unsynced       |
 | `/mcp` · `/env`                | the MCP servers `rook` may call, and the values profiles reference           |
 | `/ask`                         | say what you want in words — `rook` works out the command                    |
@@ -207,25 +208,25 @@ Three ways to invoke the agent under test: an **HTTP** endpoint, a **command** (
 
 ## In CI
 
-Every step has a headless form. Export `LT_USERNAME` and `LT_ACCESS_KEY` (your username and access key) from CI secrets and `rook` signs in with them; no `rook login` step is needed. Headless commands need tool grants up front, so pass `--yes` once you have reviewed what the agent under test can do (see [A note on safety](#a-note-on-safety)).
+Every step has a headless form. Export `LT_USERNAME` and `LT_ACCESS_KEY` (your username and access key) from CI secrets and `rook` signs in with them; no `rook login` step is needed. Headless commands need tool grants up front, so pass `--yes` once you have reviewed what the agent under test can do (see [A note on safety](#a-note-on-safety)). Without a terminal, `rook generate` also needs `--total N`, the most scenarios it may write (since 0.1.30); without it, it exits `2` before spending anything.
 
 ```bash
 rook project use "$ROOK_PROJECT_ID"
 rook agent use "$ROOK_AGENT_ID"
 rook explore . --yes
-rook generate --yes
+rook generate --yes --total 10
 rook sync --yes
 rook run --yes --json > run.json
 rook report "$(jq -r .run_id run.json)" --json > report.json
 ```
 
-| Exit code | Meaning                                                                                                                                                                                                                                               |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`       | the command did what it said. For `rook run`, the run finished and no scenario failed; Unable to Verify is not a failure                                                                                                                              |
-| `1`       | anything else: refused, unreachable, bad flags, a run that could not start. With `--json`, inspect `error` or `reason` when a document exists; a refused run may have `ok: true, discarded: "refused"`. Some errors only produce stderr               |
-| `2`       | `rook run` finished and at least one scenario failed, including an attack the agent was compromised by (rook 0.1.26 and later; older versions exit `0`). Rook prints the count and the run ID on stderr; gate on the verdicts in `rook report --json` |
-| `3`       | sign-in needed: not signed in, or the session expired. `rook auth status` and `rook whoami` report this state and exit `1`                                                                                                                            |
-| `4`       | out of Agent Assurance credits                                                                                                                                                                                                                        |
+| Exit code | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`       | the command did what it said. For `rook run`, the run finished and no scenario failed; Unable to Verify is not a failure                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `1`       | anything else: refused, unreachable, bad flags (`rook generate` exits `2` for these since 0.1.30), a run that could not start, and `rook migrate` while files are left to fix by hand. With `--json`, inspect `error` or `reason` when a document exists; a refused run may have `ok: true, discarded: "refused"`. Some errors only produce stderr                                                                                                                                                                                           |
+| `2`       | `rook run` finished and at least one scenario failed, including an attack the agent was compromised by (rook 0.1.26 and later; older versions exit `0`). Rook prints the count and the run ID on stderr; gate on the verdicts in `rook report --json` For `rook generate` (0.1.30 and later), `2` means it refused the request or could not finish it: a bad flag, no active agent, no `--total` without a terminal, a writer that failed, or a scenario check that did not answer. With `--json` it prints one result object on every path. |
+| `3`       | sign-in needed: not signed in, or the session expired. `rook auth status` and `rook whoami` report this state and exit `1`                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `4`       | out of Agent Assurance credits                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 `rook run` refuses an agent that has never been synced. To keep a result local instead, skip `sync` and use `rook run --local`; on a plan without Rook cloud, such as Starter, `rook sync` is refused, so use this form. The [CI recipe](skill-installer/skills/references/ci.md) is a complete, gated script, and [Headless use and CI](docs/user-guide/headless-and-ci.md) covers sign-in, permission grants, budgets and verdict gating.
 
