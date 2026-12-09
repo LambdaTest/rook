@@ -1,3 +1,32 @@
+## [0.1.29] - 2026-12-09
+
+### Behavior changes
+- [run-local] `rook run --local` replaces `rook run --test`. A local run stays on this machine: its detail stays here and only its totals are recorded upstream, out of the project timeline. `--test` still works but prints `--test is deprecated; use --local` (on stderr with `--json`), and `rook help run` no longer lists it. The run's last line now reads `local run — its detail stays on this machine`, and hints that suggested `rook run --test` now suggest `rook run --local`.
+- [env-set-names] `rook env set` stores every name it is given, or none. A name must start with a letter or `_` and contain only letters, digits, `_`, `-` and `.`. JSON typed without single quotes loses its double quotes to the shell or the TUI, and `/env set {"API_KEY": "abc"}` used to store a variable named `{API_KEY:`. Now it stores nothing, prints `refused: {API_KEY:`, and says to use `env set KEY value` or to keep JSON inside single quotes. In a `--from` file, a line that is not `NAME=value` refuses the import with its line number instead of being skipped, and names typed beside `--from` are refused instead of dropped.
+- [attack-trace-messages] In an adaptive attack, `response.json`'s `attack_trace` keeps each turn's `turn` and the `message` the agent was sent, no longer the attacker's `observation` and `strategy`, and `attacker_error` no longer quotes the attacker's reply. `rook run --resume` from a run made by an earlier version judges such an attack again, without calling the agent, which spends judging credits. It says `… can't be reused (missing, unreadable, or written by an older rook) — judged here instead`.
+
+### Changed
+- Each verdict names the judge that graded it. `verdict.yaml` has a `judge` block with `rook`, the version that wrote it, and, when a judge call graded it, `final_hash`, a fingerprint `j1-<rook version>_<controller build>_i<hash>_w<hash>`. The `i` part covers the scenario's run folder and what the judge was told to grade against; the `w` part covers what the judge used outside that folder: its tool access, the files it read and its tool calls' answers. When a re-judged verdict changes, compare the two fingerprints part by part: if no part changed, the judge decided differently on the same evidence. `run.yaml` records `rook_version`.
+- `rook run` and `rook report` print a `judge  rook <version> · <fingerprint>` line, or a `judges:` list with the scenarios each judge graded. `report.yaml` and the `--json` report carry them as `judges`. A scenario's result page, in the web app and `rook ui --local`, shows a **Judge** row.
+- The judge keeps the full answer to each of its tool calls in the scenario's `evidence/answers/` folder, up to 2 MB each. The answers stay on your machine; only the fingerprint goes upstream with the verdict.
+- When the judge lists what a scenario produced, it no longer sees an earlier `verdict.yaml` or an earlier judge's files in `evidence/`, so judging a run again starts from the evidence alone.
+- `rook project use` and `/project use` take a project's name as well as its ID. Case and extra spaces don't matter, and quotes are optional. An exact ID always wins. When two projects share the name, or rook could not load every project, it lists the matches and asks for the ID instead of guessing. Hints now read `rook project use <name>`.
+- A content-policy refusal from the model provider now reads `the model provider refused the request (safety)`, `(privacy)` or `(policy)`, instead of naming the provider's own error code. The text comes from the service, so it changes for older CLI versions too.
+- On a scenario's result page, in the web app and `rook ui --local`, Compliance reads `N% of checked criteria · U/T criteria unverified`, so a scenario with an unverified criterion no longer shows a bare 100%. With nothing checked it reads `no criteria checked` and draws no bar. In the web app, a result judged again after upload shows `criteria counts unavailable` instead of the earlier judging's counts.
+- The Runs tab's second list is **Local runs**, renamed from **Test runs**, in the web app and `rook ui --local`. Its note says to open a local run with `rook ui --local` on the machine that ran it, and the Get started page says `rook run --local`.
+- In `rook ui --local`, a scenario's **Artefacts** also list its `hooks.json`, where a failed hook says why; files in subfolders of `artifacts/` and `evidence/`, by path, up to three folders deep and 200 files in each folder's subfolders, with a note when some are left out; and the agent's current `coverage-gaps.yaml`.
+- The `@testmuai/rook` npm package and the `@testmuai/rook-<platform>` packages declare `"license": "SEE LICENSE IN LICENSE"` and include that LICENSE: the rook CLI is proprietary, and its use is governed by the TestMu AI Terms of Service. Node.js's licence, which the platform packages shipped as `LICENSE`, is now `LICENSE.node`. This repository stays Apache-2.0.
+
+### Fixed
+- In the web app, a scenario whose result never reached Rook now counts as **Not run** when its run ends, so the agents list no longer shows a ✓ for a run with results missing. A result that arrives later clears it. Runs that ended before this release keep their counts.
+- A hint to set a missing variable prints `rook env set NAME <value>` only for a name that `env set` can store and the profile can read back. For any other name, such as a lower-case one, it says to rename the variable in the hook instead of printing a command that cannot work.
+
+### Known limits
+- `rook run --local` needs 0.1.29 or later; earlier versions refuse it as an unknown option. Scripts that must also run on older versions can keep `--test` for now.
+- Earlier versions still save and upload the attacker's `observation` and `strategy`.
+- In the web app, judging a run again does not replace a result already recorded as Pass or Fail, so its **Judge** row keeps the first fingerprint.
+- Tool grants passed with `--allow` are not part of the fingerprint's tool access. A call they change still moves the `w` part through its answer.
+
 ## [0.1.27] - 2026-12-08
 
 ### Behavior changes
