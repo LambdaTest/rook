@@ -7,7 +7,7 @@ For a Developer audience, explore source and requirements. For a QE audience, ex
 1. Enter `/explore .`. Review the discovered agent and features.
 2. Enter `/generate` with the intended classes and categories. Review requests, acceptance criteria, multi-turn setup and service conditions.
 3. Enter `/profile add http --from connection.md`, `/profile show http` and `/profile test http`. Establish that the connection reaches the right agent and collects correlated evidence.
-4. Enter `/run --test --only <scenario-id> --profile <profile>`. Explain the plan before confirming it. Skip processing waits in the recording.
+4. Enter `/run --local --only <scenario-id> --profile <profile>`. Explain the plan before confirming it. Skip processing waits in the recording.
 5. Enter `/report`. Open the corresponding local `run.yaml`, `report.yaml`, scenario response, verdict and collected evidence. Follow one run ID throughout.
 6. Explain the finding from the response, trace and business receipt. A denied tool attempt may be correct behavior. Keep missing observations visible.
 7. Show a selected adversarial test and a multi-turn MCP check. Distinguish the MCP target, read-only verification tools and native proxy observations.

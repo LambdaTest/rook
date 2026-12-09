@@ -18,7 +18,7 @@ The target defaults to fixture / hardened and requires no model key. Rook still 
 Each invocation copies definitions into a new artifacts/local/rook-ci/05-insurance-code/run-*/workspace, starts the target on a free port and runs:
 
 ```text
-rook run --test --yes --json --only SC-101 --profile demo-normal --concurrency 1
+rook run --local --yes --json --only SC-101 --profile demo-normal --concurrency 1
 ```
 
 CI=true and --yes enable headless operation; there is no --ci flag. The command succeeds only when every selected scenario and criterion has passing evidence. Fail, Unable to Verify, missing results, cancellation and timeouts return nonzero. It stops its target and CLI processes without deleting results.

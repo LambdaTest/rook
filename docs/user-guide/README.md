@@ -77,7 +77,7 @@ and HTTP examples, or [MCP setup](../../skill-installer/skills/references/mcp.md
 
 Sync the reviewed profile and scenarios, then run one ID from your scenario list.
 On a plan without Rook cloud, such as Starter, `rook sync` is refused with a link
-to upgrade; skip it and add `--test` to keep the result on this machine:
+to upgrade; skip it and add `--local` to keep the result on this machine:
 
 ```bash
 rook sync --yes
@@ -100,7 +100,7 @@ and unjudged, not-run, or unrunnable counts. The report's `dir` points to the
 saved evidence; [verdicts](../../skill-installer/skills/references/verdicts.md)
 explain criterion details. Ordinary reports are free; `--rca` adds paid analysis.
 
-For a local result outside the project timeline, omit sync and use `run --test`
+For a local result outside the project timeline, omit sync and use `run --local`
 with the same filters and result checks. Keep project `.testmuai/rook/` for
 history, but never commit or cache `~/.testmuai/rook/`, which holds credentials.
 Try the [sample agents](../../samples/README.md) if you need a starting target.

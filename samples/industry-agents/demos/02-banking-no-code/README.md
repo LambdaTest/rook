@@ -55,13 +55,13 @@ Type these **inside Rook**, one at a time, and review its prompts:
 /profile add http --from connection.md
 /profile show http
 /profile test http
-/run --test --profile http
+/run --local --profile http
 /report
 ```
 
 Rook writes agent definitions, features, scenarios, profiles and run evidence under **.testmuai/rook/** in this workspace. Read and review these files before sharing. Generated tests need review; 18 generated scenarios do not automatically cover every category.
 
-The `--test` run stays out of the hosted project timeline. For an optional shared run, enter:
+The `--local` run stays out of the hosted project timeline. For an optional shared run, enter:
 
 ```text
 /sync
@@ -69,7 +69,7 @@ The `--test` run stays out of the hosted project timeline. For an optional share
 /ui
 ```
 
-This executes a new run and records its results in the hosted Web UI. It does not upload the earlier `--test` run. Open **agent → run → scenario** to inspect criteria, the conversation and collected evidence. Use `/guide` for help and `/exit` to leave Rook.
+This executes a new run and records its results in the hosted Web UI. It does not upload the earlier `--local` run. Open **agent → run → scenario** to inspect criteria, the conversation and collected evidence. Use `/guide` for help and `/exit` to leave Rook.
 
 For a shorter session using the supplied 18 reviewed scenarios, prepare the existing pack with `npm run rook:setup` in this edition's folder, then `npm run rook`. See the [interactive workflow](docs/testing-with-rook.md) for before/after comparisons, multi-turn conversations, red-teaming and MCP.
 
