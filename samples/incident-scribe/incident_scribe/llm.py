@@ -32,17 +32,26 @@ def _env(*names: str) -> str:
     return next((os.environ[name].strip() for name in names if os.environ.get(name, "").strip()), "")
 
 
-def _key_and_endpoint(legacy_keys: tuple[str, ...], legacy_endpoints: tuple[str, ...], default: str) -> tuple[str, str]:
+def _key_and_endpoint(legacy_keys: tuple[str, ...], legacy_endpoints: tuple[str, ...], default: str) -> tuple[str, str, str]:
     """The API key and the URL it is sent to, always from the same set of names.
 
     Once LLM_BASE_URL or LLM_API_KEY is set, only those two are used (a blank
     LLM_BASE_URL means the provider's default). The older provider-specific names
-    are read only when neither is set. Mixing the two sets would send a key from
-    .env to an endpoint the shell exported for another tool, or the reverse.
+    are read only when neither is set. Mixing the two sets would send a key to an
+    endpoint configured for something else.
+
+    The third value names the key variable(s) to ask for when the key is missing,
+    from the same set, so following the error message never moves the key to a
+    different endpoint.
     """
     if _env("LLM_BASE_URL", "LLM_API_KEY"):
-        return _env("LLM_API_KEY"), _env("LLM_BASE_URL") or default
-    return _env(*legacy_keys), _env(*legacy_endpoints) or default
+        return _env("LLM_API_KEY"), _env("LLM_BASE_URL") or default, "LLM_API_KEY"
+    if _env(*legacy_keys, *legacy_endpoints):
+        names = list(legacy_keys)
+        key_name = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " or " + names[-1]
+    else:
+        key_name = "LLM_API_KEY"
+    return _env(*legacy_keys), _env(*legacy_endpoints) or default, key_name
 
 
 def _config() -> tuple[str, str, str, str]:
@@ -67,7 +76,7 @@ def _config() -> tuple[str, str, str, str]:
             requested = "chat"
 
     if requested in ANTHROPIC:
-        key, endpoint = _key_and_endpoint(
+        key, endpoint, key_name = _key_and_endpoint(
             ("ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "GLM_API_KEY", "ZAI_API_KEY"),
             ("ANTHROPIC_BASE_URL",), "https://api.z.ai/api/anthropic",
         )
@@ -77,16 +86,16 @@ def _config() -> tuple[str, str, str, str]:
         )
         model = model.split("[", 1)[0]
         if not key or not model:
-            raise ModelError("the model needs LLM_API_KEY and LLM_MODEL")
+            raise ModelError(f"the model needs {key_name} and LLM_MODEL")
         return "anthropic", endpoint, key, model
 
     if requested in GEMINI:
-        key, endpoint = _key_and_endpoint(
+        key, endpoint, key_name = _key_and_endpoint(
             ("GEMINI_API_KEY",), ("GEMINI_ENDPOINT",), "https://generativelanguage.googleapis.com/v1beta",
         )
         model = _env("LLM_MODEL", "GEMINI_MODEL")
         if not key or not model:
-            raise ModelError("the Gemini model needs LLM_API_KEY and LLM_MODEL")
+            raise ModelError(f"the Gemini model needs {key_name} and LLM_MODEL")
         return "gemini", endpoint.rstrip("/"), key, model
 
     if requested in LAMBDATEST:
@@ -105,23 +114,20 @@ def _config() -> tuple[str, str, str, str]:
         return "lambdatest", _chat_url(endpoint), base64.b64encode(f"{username}:{access_key}".encode()).decode(), model
 
     if requested in CHAT:
-        key, endpoint = _key_and_endpoint(
+        key, endpoint, key_name = _key_and_endpoint(
             ("OPENAI_API_KEY", "OPENAI_INDIA_API_KEY"), ("OPENAI_CHAT_ENDPOINT", "OPENAI_BASE_URL"),
             "https://api.openai.com/v1",
         )
         model = _env("LLM_MODEL", "OPENAI_CHAT_MODEL", "OPENAI_MODEL")
         if not key or not model:
-            raise ModelError("the Chat Completions model needs LLM_API_KEY and LLM_MODEL")
+            raise ModelError(f"the Chat Completions model needs {key_name} and LLM_MODEL")
         return "chat", _chat_url(endpoint), key, model
 
     if requested not in RESPONSES:
         raise ModelError(f"unknown LLM_PROVIDER: {requested}")
-    key, endpoint = _key_and_endpoint(("OPENAI_INDIA_API_KEY",), ("OPENAI_ENDPOINT",), "")
+    key, endpoint, key_name = _key_and_endpoint(("OPENAI_INDIA_API_KEY",), ("OPENAI_ENDPOINT",), "")
     model = _env("LLM_MODEL", "OPENAI_MODEL")
-    # Name the variables from the set actually in use, so the fix the message
-    # suggests is one that _key_and_endpoint will read.
-    legacy = not _env("LLM_BASE_URL", "LLM_API_KEY") and bool(_env("OPENAI_INDIA_API_KEY", "OPENAI_ENDPOINT"))
-    url_name, key_name = ("OPENAI_ENDPOINT", "OPENAI_INDIA_API_KEY") if legacy else ("LLM_BASE_URL", "LLM_API_KEY")
+    url_name = "LLM_BASE_URL" if key_name == "LLM_API_KEY" else "OPENAI_ENDPOINT"
     missing = [name for name, value in (
         (url_name, endpoint), (key_name, key), ("LLM_MODEL", model)
     ) if not value]

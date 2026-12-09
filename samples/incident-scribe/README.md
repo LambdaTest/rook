@@ -29,12 +29,15 @@ Or by hand:
    ```
 
    The template uses the LambdaTest gateway: set `LT_USERNAME`, `LT_ACCESS_KEY` and any string as
-   `SCRIBE_API_TOKEN`. For another model, comment out the gateway block and set:
+   `SCRIBE_API_TOKEN`. For another model, comment out the gateway block and set the lines below.
+   Without `LLM_PROVIDER` the desk speaks the Anthropic Messages API, and a blank `LLM_BASE_URL`
+   means GLM through Z.AI, so for any other kind of API set `LLM_PROVIDER` too:
 
    ```bash
    LLM_BASE_URL=
    LLM_API_KEY=your-key
    LLM_MODEL=your-model
+   # LLM_PROVIDER=openai     # only for a non-Anthropic API: gemini, openai or responses
    ```
 
 2. Load `.env` into your shell (source it, do not run it), because commands pass the token as

@@ -103,11 +103,15 @@ another kind of API, also set `LLM_PROVIDER`: `gemini`, `openai` (Chat
 Completions) or `responses`.
 
 A key and the URL it is sent to always come from the same set of names. Once
-`LLM_BASE_URL` or `LLM_API_KEY` is set, only those two are used, so a key in
-`.env` is never sent to an endpoint your shell exported for another tool. The
-older provider-specific names (`ANTHROPIC_BASE_URL` with `GLM_API_KEY`,
+`LLM_BASE_URL` or `LLM_API_KEY` is set, only those two are used; the older
+provider-specific names (`ANTHROPIC_BASE_URL` with `GLM_API_KEY`,
 `GEMINI_ENDPOINT` with `GEMINI_API_KEY`, and so on) are read only when neither
-is set.
+is set. So a key is never paired with an endpoint from the other set.
+
+Real environment variables win over `.env`, though. If your shell exports
+`LLM_API_KEY` or `LLM_BASE_URL` for another tool (OpenHands uses these names),
+they replace the model settings in `.env`. Unset them in that shell, and check
+which endpoint the desk will call with `python3 scripts/check_llm.py --config-only`.
 
 If `LLM_PROVIDER` is omitted, the adapter selects Anthropic/GLM, Gemini,
 Responses, LambdaTest (when `GATEWAY_URL`, `LT_USERNAME` and `LT_ACCESS_KEY` are

@@ -320,6 +320,36 @@ def test_legacy_key_never_goes_to_the_generic_endpoint(monkeypatch):
         _config()
 
 
+def test_missing_key_message_names_a_key_from_the_set_in_use(monkeypatch):
+    # Following the error must not move the key to another endpoint: with an older
+    # endpoint name set, the message asks for an older key name, not LLM_API_KEY.
+    import pytest
+    from incident_scribe.llm import ModelError
+
+    cases = (
+        ("anthropic", "ANTHROPIC_BASE_URL", "GLM_API_KEY"),
+        ("gemini", "GEMINI_ENDPOINT", "GEMINI_API_KEY"),
+        ("openai", "OPENAI_BASE_URL", "OPENAI_API_KEY"),
+        ("responses", "OPENAI_ENDPOINT", "OPENAI_INDIA_API_KEY"),
+    )
+    for provider, endpoint_name, key_name in cases:
+        for name in MODEL_VARS + LEGACY_KEY_VARS:
+            monkeypatch.delenv(name, raising=False)
+        monkeypatch.setenv("LLM_PROVIDER", provider)
+        monkeypatch.setenv(endpoint_name, "https://proxy.example")
+        monkeypatch.setenv("LLM_MODEL", "some-model")
+        with pytest.raises(ModelError) as raised:
+            _config()
+        assert key_name in str(raised.value) and "LLM_API_KEY" not in str(raised.value), (provider, str(raised.value))
+
+    # With nothing set yet, the message points at the generic names.
+    for name in MODEL_VARS + LEGACY_KEY_VARS:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    with pytest.raises(ModelError, match="LLM_API_KEY"):
+        _config()
+
+
 def test_legacy_names_still_work_together(monkeypatch):
     for name in MODEL_VARS + LEGACY_KEY_VARS:
         monkeypatch.delenv(name, raising=False)
