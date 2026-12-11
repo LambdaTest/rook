@@ -76,6 +76,11 @@ The recipe runs the committed scenarios. `explore` and `generate` spend credits
 and change the scenario set, so keep them out of the per-change job: run them
 locally or in a manually triggered job, review the result and commit it.
 
+Since 0.1.20 `rook run` also explains failed and compromised results by default,
+which spends credits for each group of related failures. If the user has not
+authorized that spend in CI, add `--no-rca` to the recipe's `rook run` line; a
+run can be explained later with `rook report <run-id> --rca`.
+
 `rook sync` records the scenarios/profile upstream. If the requested CI
 result should remain local instead, omit sync and use `rook run --local` with the
 same flags and result checks. Do not silently switch between these policies.

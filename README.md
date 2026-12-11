@@ -100,7 +100,7 @@ Most eval and observability tools score what your agent said and recorded. `rook
 
 ## Install
 
-You need a TestMu AI (formerly LambdaTest) account with an Agent Assurance plan; without one, Rook refuses before any model call or credit spend and links to the billing page. Exploring, generating, writing profiles and running spend Agent Assurance credits. On a plan without Rook cloud, such as Starter, Rook works on your machine: `rook sync` is refused with a link to upgrade, and `rook run` keeps its results local.
+You need a TestMu AI (formerly LambdaTest) account with an Agent Assurance plan; without one, Rook refuses before any model call or credit spend and links to the billing page. Exploring, generating, writing profiles and running spend Agent Assurance credits; a run that finds failures also spends on explaining them, unless you pass `--no-rca`. On a plan without Rook cloud, such as Starter, Rook works on your machine: `rook sync` is refused with a link to upgrade, and `rook run` keeps its results local.
 
 Homebrew and the shell installer cover macOS and Linux on x64 and arm64, and bring their own runtime, so they need no Node. npm also covers Windows x64; it needs Node.js 20 or newer to install and launch, then runs `rook` on its bundled runtime.
 
@@ -193,7 +193,7 @@ You do not have to run the commands in order. Ask for a later step and `rook` pl
 | `/generate`                    | write scenarios for the active agent; headless needs `--total N`             |
 | `/profile`                     | how to invoke it — `add <name>` (paste a curl), `use`, `test`, `fix`, `show` |
 | `/sync`                        | record the project upstream — every agent, as one write                      |
-| `/run`                         | execute scenarios against the live agent                                     |
+| `/run`                         | execute scenarios against the live agent and explain failures; `--no-rca` skips that |
 | `/report`                      | what a run found, and — with `--rca` — why                                   |
 | `/ui`                          | the hosted results view; `--local` for the on-disk viewer                    |
 | `/scenarios`                   | list, exclude, include, delete                                               |

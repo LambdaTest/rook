@@ -72,8 +72,11 @@ concluding that an effect is unverifiable. Keep secrets as `${VAR}` references t
 `rook env set`, outside profiles and transcripts.
 
 Announce spending before `explore`, `generate`, `run`, `profile add|fix`, `ask`
-and `run|report --rca`. `profile test` invokes the target without Rook model credits.
-Use paid RCA only with user authorization. Track the user's budget across
+and `report --rca`. `profile test` invokes the target without Rook model credits.
+Since 0.1.20 `run` includes paid RCA by default: it explains failed and
+compromised results, and `--rca` adds Unable to Verify ones. Use paid RCA only
+with user authorization: otherwise pass `--no-rca` to `run`, and explain a run
+later with `report <run-id> --rca` once the user agrees. Track the user's budget across
 commands; do not assume the CLI enforces an aggregate task cap. Check its help
 for available limits. A null balance means unknown.
 Rook checks the organisation's Agent Assurance plan before any model call or
