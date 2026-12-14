@@ -1,3 +1,25 @@
+## [0.1.31] - 2026-12-14
+
+This version fixes the three known limits listed under 0.1.30. One of them changes exit codes: a run
+that stopped part way no longer exits `0`, so a pipeline that stayed green on such a run now fails.
+
+### Behavior changes
+- [halt-exit] A `rook run` that halted before it finished no longer exits `0`. It exits `1` when the agent never answered, rook's service could not be reached or is older than this CLI, or the runner failed; `3` when the sign-in was lost; `4` when credits ran out. It prints `rook: <why> — run halted, exit N (run <id>; rook report <id> for details)` on stderr. A halt outranks failing scenarios, which still exit `2` on a run that finished. The `--json` document is unchanged: `ok: true`, `halted: true` and `reason`. `rook report --rca` that halted while explaining exits `1`, `3` or `4` instead of `0`, and a `rook generate` stopped by a lost sign-in or by credits exits `3` or `4` instead of `2`. An interrupted run (Ctrl-C) exits as before.
+- [run-needs-execute] A new run that leaves out `execute` but asks for a later phase, such as `rook run --phases judge` or `--skip execute` without `--run <id>`, is refused before anything starts: `judge needs execute, and this is a new run — nothing was executed here, so there is nothing to judge`, followed by the command to continue an earlier run. Before, it started an empty run, reported `the agent was never reached`, exited `0` and saved that result upstream.
+- [replace-exit] `rook generate --replace <ids>` reports `ok: false` and exits `2` when a named id was not replaced, with the reason `not replaced: <id> — each kept as it was; its note says why`, unless the id was cut to stay within `--total`. This includes a new draft dropped as a duplicate, which 0.1.30 reported as a success. The result keeps the per-item note with its code. An earlier unchecked scenario that an exact replacement leaves alone is still reported but no longer causes exit `2`.
+- [verdict-evidence] A saved verdict whose evidence files did not upload is no longer sent without them. It stays owed, the run is not closed in the web app, and `rook runs sync` warns and tries again. A file whose name the web app cannot store, one that starts with a dot or has a character other than a letter, a digit, `.`, `-` or `_`, is left out, named in a warning, and kept on your machine; its verdict is sent without it.
+
+### Fixed
+- A run started with `rook run --local` stays local when it is continued with `rook run --run <id>`, with or without `--local`. In 0.1.30 a continuation without the flag uploaded the run's saved verdicts and files.
+- After `rook run --phases execute`, the hint for each scenario is a command that finishes that run: `not judged — continue with: rook run --run <id> --phases judge`, with the run's id and the phases the profile still has left. Before, it left out `--run <id>`, and following it started a new, empty run.
+- `rook generate` can no longer rewrite a scenario that is current: a plan replaces only a scenario rook showed as stale or one `--replace` names, and only within that scenario's own feature.
+- `rook generate` drops a new draft that holds a credential before saving it, with the code `copied_secret`, instead of saving it and dropping it after every writer has finished.
+- `rook migrate` no longer loses an edit made to a scenario file after its backup was taken. It checks each file again right before writing; a file changed since the backup stops the run, is kept as edited, and the message says what was already converted.
+
+### Known limits
+- `rook run --resume <id>` of a `--local` run, without `--local`, is a new run, and what it carries forward is uploaded. Pass `--local` when resuming a local run. Continuing with `--run <id>` keeps it local.
+- A verdict whose files 0.1.30 stored and then failed to send can stay owed after you update: `rook runs sync` keeps asking you to retry it. The run and its verdict are intact on your machine.
+
 ## [0.1.30] - 2026-12-09
 
 Scenario files have a new format, `rook.scenario.v1`, and this version reads no other. After upgrading, run `rook migrate` once in each project, review and commit the converted files, and add `--total N` to every `rook generate` that runs in CI, without a terminal or with `--yes`.
