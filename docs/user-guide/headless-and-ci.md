@@ -35,7 +35,8 @@ A finished run exits `2` when a scenario failed (`0` before rook 0.1.26). A
 refusal can exit `1` with `ok: true, discarded: "refused"`; read `reason`.
 `rook generate` (0.1.30 and later) exits `2` with `ok: false` and a `code` when
 it refuses or cannot finish.
-Declined or halted runs can exit `0`. Check completion and the returned run ID
+Declined runs can exit `0`. Since 0.1.31 a halted run exits `1`, or `3` or `4`
+when sign-in or credits stopped it (`0` before). Check completion and the returned run ID
 before reading its report; do not fall back to the latest report after an error.
 
 The recipe checks report identity and counts. It fails on command errors,
