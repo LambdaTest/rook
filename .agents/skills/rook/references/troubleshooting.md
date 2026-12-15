@@ -61,8 +61,10 @@ scenarios predate `rook.scenario.v1`; follow [scenarios](scenarios.md).
 `code: total_required`) means add `--total N`, the most scenarios to write.
 Since 0.1.31 a halted run exits 1, 3 or 4 and stderr names why: `3` is a lost
 sign-in and `4` is credits; `1` covers an agent that never answered, a runner
-failure, and rook's service being unreachable or older than the CLI. Report a
-service problem as no completed run, not as an agent failure.
+failure, rook's service being unreachable or older than the CLI, and a run that
+could not finish, such as a run made before 0.1.30 continued with a phase other
+than `judge`. Report a service problem as no completed run, not as an agent
+failure.
 
 ## Discovery succeeds but registers no agents
 

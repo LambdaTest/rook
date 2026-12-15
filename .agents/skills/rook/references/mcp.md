@@ -37,7 +37,10 @@ request has a 20 s deadline and an 8 MiB limit, and redirects are refused.
 tool list without `tools`, a result without `content` or a text block with no
 text is a malformed response, not an empty success.
 
-Since 0.1.30 `rook mcp tools <name>` starts an enabled or approved server once
-and keeps its tools' input schemas for the active agent in `mcp-tools.json`.
+Since 0.1.30 `rook mcp tools <name>` starts an enabled server once (an `http`
+one is connected to) and keeps its tools' input schemas for the active agent in
+`mcp-tools.json`. A disabled server is refused, and an unapproved one is told to
+run `rook mcp approve`. Its `--json` output is `{ ok, lines }` with a tool count;
+the schemas are only in `mcp-tools.json`.
 `rook generate` gives them to its writers and never starts a server itself.
 Starting a server runs its command: do it only for a server the user trusts.
