@@ -36,6 +36,22 @@ still passes at once, and a regex asserting that text is absent still fails
 when the text appears. The judge call can add credits; if it fails, the
 criterion is Unable to Verify, not Fail.
 
+Since 0.1.27, in a scenario without `multi_turn: true`, rook does not answer a
+question the agent asks back: a reply that ends on a question reads Unable to
+Verify and names `multi_turn: true` as the fix. A failed criterion still fails.
+
+Since 0.1.30 the judge grades each criterion as written. Where the wording can
+fairly be read two ways, it grades the stricter reading and states it in
+`expected`, so some verdicts can move from Pass to Fail after an upgrade. A
+`summary` ending in `Judge's note: …` flags a criterion that may ask more than
+the scenario needs; relay it, and keep the verdict as graded. A judge that
+contradicts its own finding twice gives Unable to Verify, never Pass, as does
+a reply rook refused (`The judge answered, but rook refused its verdict: …`).
+A criterion row can carry `source`, where rook found the evidence quote: a
+`path` in the run folder with `lines`, a JSON `pointer`, or the transcript
+`turn`. It is absent when rook could not find the quote, and never changes a
+grade.
+
 ## Pass rate and assurance gap
 
 Since 0.1.21, `totals.pass_rate` is `Pass / (Pass + Fail)`, shown as "Verified
@@ -93,3 +109,14 @@ runs. Distinguish newly failing, fixed, flaky (flips on an unchanged scenario)
 and redefined (scenario text changed). Find prior runs under the agent's `runs/`
 folder or in `rook status --agent <id> --json`. Omit comparisons when the prior
 evidence is unavailable.
+
+Since 0.1.29 each verdict names its judge: `verdict.yaml` has a `judge` block
+with the `rook` version and, when a judge call graded it, `final_hash`
+(`j1-<rook version>_<controller build>_i<hash>_w<hash>`); `run.yaml` records
+`rook_version`, and the report carries `judges`. The `i` part covers the run
+folder and what the judge graded against, the `w` part what it used outside
+it. When a re-judged verdict changes and no part of the fingerprint changed,
+the judge decided differently on the same evidence: report that as flaky, with
+both fingerprints, not as a change in the agent. A verdict with
+`converted_snapshot: true` was judged from the copy `rook migrate` would make
+of a pre-0.1.30 snapshot; say so when comparing.

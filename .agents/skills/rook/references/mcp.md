@@ -13,6 +13,7 @@ rook mcp remove <name> -s project
 rook mcp enable <name>
 rook mcp disable <name>
 rook mcp approve <name> --origin discovered
+rook mcp tools <name> --json
 ```
 
 Scopes: `user`, `project`, `local` (default). `project` scope is
@@ -35,3 +36,8 @@ request has a 20 s deadline and an 8 MiB limit, and redirects are refused.
 `sse` and `ws` servers stay `unsupported-transport`. On every transport, a
 tool list without `tools`, a result without `content` or a text block with no
 text is a malformed response, not an empty success.
+
+Since 0.1.30 `rook mcp tools <name>` starts an enabled or approved server once
+and keeps its tools' input schemas for the active agent in `mcp-tools.json`.
+`rook generate` gives them to its writers and never starts a server itself.
+Starting a server runs its command: do it only for a server the user trusts.
