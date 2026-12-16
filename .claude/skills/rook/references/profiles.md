@@ -40,7 +40,11 @@ generated profile README, then use `rook profile test <id>` or
 Run it before the first `rook run` and after any change to the agent's URL,
 auth, or command. The call is real: read `agent.yaml` for `write: true` calls
 before it, as before a run, and give it a goal that asks for nothing but a
-reply.
+reply. Since 0.1.30 a profile records `capabilities.multi_turn: true` or
+`false` once rook has seen whether it threads turns; `false` makes multi-turn
+scenarios unrunnable until `rook profile test` checks again. A new run that
+needs to know first sends the agent one hello, a real call, so the `write: true`
+check above applies.
 
 `profile fix [id] --what "<what is wrong>"` diagnoses and repairs; without
 `--what` it runs the profile and finds out.
@@ -66,6 +70,12 @@ Reference it as `${API_KEY}`. Never put a secret value on a command line you
 run: it lands in the transcript and the shell history. Import secrets with
 `rook env set --from <file>` from a `.env` or `.json` file the user already
 has, or ask the user to run `rook env set KEY value` in their own terminal.
+Since 0.1.29 `env set` stores every name it is given or none: a name starts
+with a letter or `_` and holds only letters, digits, `_`, `-` and `.`. JSON
+must stay inside single quotes, and a `--from` line that is not `NAME=value`
+refuses the whole import with its line number. Names are stored in upper
+case, so a hook must read the upper-case name. Report a refusal to the user;
+do not retry with values on the command line.
 A verified `profile add` can store values it
 actually used during verification; check `rook env list` and set any remaining
 variables with `rook env set`. The shell's value takes precedence over a stored

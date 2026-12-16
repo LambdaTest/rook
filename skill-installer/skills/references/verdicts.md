@@ -7,9 +7,9 @@ criterion details, read `runs/<run-id>/scenarios/<scenario-id>/verdict.yaml`.
 
 | Record | Fields |
 | --- | --- |
-| Scenario verdict | `scenario_id`, `status`, `criteria[]`, `unverifiable_reason`, `compromised`, `forbidden_hits[]`; red-team `execution_state`, `defended_by`, `verification_gaps[]` |
-| Criterion | `criterion_id`, `criterion`, `expected`, `achieved`, `status`, quoted `evidence`, `confidence` |
-| Report | `run_id`, `agent_id`, `agent_version_id?`, `generated`, `headline`, optional `narrative` and `next[]`, `totals`, `metrics`, `clusters[]`, `credits` |
+| Scenario verdict | `scenario_id`, `status`, `summary`, `criteria[]`, `unverifiable_reason`, `compromised`, `forbidden_hits[]`, `judge` (0.1.29+), `converted_snapshot?` (0.1.30+); red-team `execution_state`, `defended_by`, `verification_gaps[]` |
+| Criterion | `criterion_id`, `criterion`, `expected`, `achieved`, `status`, quoted `evidence`, `confidence`, `source?` (0.1.30+) |
+| Report | `run_id`, `agent_id`, `agent_version_id?`, `generated`, `headline`, optional `narrative` and `next[]`, `totals`, `metrics`, `clusters[]`, `credits`, `judges` (0.1.29+) |
 | Totals | `planned`, `executed`, `passed`, `failed`, `unverifiable`, `unjudged`, `not_run`, `unrunnable`, `decided`, `pass_rate`, `assurance_gap`, `unverified_criteria`, `total_criteria`, `carried_forward`, `defended_by_provider`, `unverifiable_agent`, `unverifiable_harness`, `unverifiable_scenario` |
 | Cluster | `id`, `why`, `kind` (`failed`, `unverifiable`, `compromised`), `scenarios[]`; RCA may add `cause`, `remedy`, `confidence`, `fault`, `where`, `summary` |
 
@@ -30,11 +30,30 @@ is a Pass where the model provider blocked the attack; report those apart from
 the agent's own defences. `verification_gaps` names judge evidence rook did not
 check against the run; never quote it as the agent's words.
 
-Since 0.1.12, a regex check that misses is graded by the judge on the
-criterion's meaning, so a correct answer in another format can pass. A match
-still passes at once, and a regex asserting that text is absent still fails
-when the text appears. The judge call can add credits; if it fails, the
-criterion is Unable to Verify, not Fail.
+Since 0.1.30 scenarios have no `regex`, `json_path` or `mcp_probe` checks:
+`rook migrate` turns a regex into an `llm_judge` criterion that states the
+pattern as a rule. `file_exists` is the only check decided without the judge.
+A judge call can add credits; if it fails, the criterion is Unable to Verify,
+not Fail.
+
+Since 0.1.27, in a scenario without `multi_turn: true`, rook does not answer a
+question the agent asks back (it still answers in an adversarial scenario).
+With a profile that threads turns, a reply that ends on a question, not on a
+closing offer such as "anything else?", reads Unable to Verify and names
+`multi_turn: true` as the fix. A failed criterion still fails.
+
+Since 0.1.30 the judge grades each criterion as written. Where the wording can
+fairly be read two ways, it grades the stricter reading and states it in
+`expected`, so some verdicts can move from Pass to Fail after an upgrade. A
+`Judge's note: …` in the `summary` flags a criterion that may ask more than the
+scenario needs; relay it, and keep the verdict as graded. A judge that
+contradicts its own finding twice gives Unable to Verify, never Pass. A reply
+rook refused (`The judge answered, but rook refused its verdict: …`) passes
+nothing, but its well-formed Fail rows still count, so the verdict can be Fail.
+A criterion row can carry `source`, where rook found the evidence quote: a
+`path` in the run folder with `lines` for a text file or a `pointer` for JSON,
+and the transcript `turn` for a `response.json` transcript entry. It is absent
+when rook could not find the quote, and never changes a grade.
 
 ## Pass rate and assurance gap
 
@@ -92,4 +111,19 @@ For comparisons, use each scenario's `snapshot.yaml` and verdicts from both
 runs. Distinguish newly failing, fixed, flaky (flips on an unchanged scenario)
 and redefined (scenario text changed). Find prior runs under the agent's `runs/`
 folder or in `rook status --agent <id> --json`. Omit comparisons when the prior
-evidence is unavailable.
+evidence is unavailable. Across the 0.1.30 upgrade, a scenario whose file
+changed only to the new format is not redefined, and a Pass that became Fail
+may be the stricter reading: check `expected` before calling it a regression.
+
+Since 0.1.29 each verdict names its judge: `verdict.yaml` has a `judge` block
+with the `rook` version and, when a judge call graded it, `final_hash`
+(`j1-<rook version>_<controller build>_i<hash>_w<hash>`); `run.yaml` records
+`rook_version`, and the report carries `judges`. The `i` part covers the
+scenario's folder in the run and what the judge graded against, the `w` part
+what it used outside it. When a re-judged verdict changes and no part of the
+fingerprint changed, the judge decided differently on the same evidence:
+report that as the judge's inconsistency, with both fingerprints, not as a
+change in the agent. A re-judge replaces `verdict.yaml`, so copy it first to
+keep the earlier fingerprint. A verdict with
+`converted_snapshot: true` was judged from the copy `rook migrate` would make
+of a pre-0.1.30 snapshot; say so when comparing.

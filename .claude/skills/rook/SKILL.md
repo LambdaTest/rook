@@ -35,6 +35,11 @@ consult its help and release notes before adapting that step. Keep completion
 and evidence checks intact; do not guess missing fields or retry paid work to
 probe compatibility. Installation changes still require authorization.
 
+Run through your shell, rook (0.1.27+) sends its operational events and error
+messages to TestMu AI from the first run and says so once, on stderr. Pass that
+notice on to the user; if they want the data kept on the machine, set
+`ROOK_TELEMETRY=off` on every rook command.
+
 ```bash
 rook doctor
 rook status --json
@@ -49,7 +54,8 @@ Use the next command needed by the current state:
 | Select a project | `rook project use <id>` or `rook project create <name>` |
 | Discover agents | `rook explore . --json` |
 | Select an agent | `rook agent use <id>` |
-| Generate scenarios | `rook generate --json` |
+| Generate scenarios | `rook generate --total <n> --json`; without a terminal `--total` is required (0.1.30+) |
+| Convert old scenario files | `rook migrate --json` previews; the user runs `rook migrate` in their own terminal to convert |
 | Create/test a profile | `rook profile add <name> --from <file>` or `--command '<argv>'`; then `rook profile test --goal "<reply-only goal>"` |
 | Run | `rook sync` before `rook run --json`, or `rook run --local --json` for a local result |
 | Read results | `rook report <run-id> --json` |
@@ -60,6 +66,13 @@ Use `rook help <command>` for flags and [scenarios](references/scenarios.md) to
 scope a run with `--only`, classes, categories or tags. When an agent has more
 than one profile, check the active profile with `rook profile` or pass
 `rook run --profile <id>` to select the intended target.
+
+Since 0.1.30 rook reads only `rook.scenario.v1` scenario files. When `run`,
+`sync`, `generate` or `scenarios` stops and says to run `rook migrate`, show the
+user the free preview (`rook migrate --json`); the user converts by running
+`rook migrate` in their own terminal. Conversion is one-way: do it once, on one
+machine, and commit the converted files in the same change that moves CI to
+0.1.30 or later. See [scenarios](references/scenarios.md).
 
 ## Authorization and credits
 
@@ -100,9 +113,11 @@ credit accounting.
 ## Report the evidence
 
 Check the exit status and `discarded`/`halted` fields before claiming completion.
-A finished run exits 2 when any scenario failed (0 before rook 0.1.26), and
-`ok: true` can also describe a refused run. Parse JSON only when a document
-exists, otherwise use stderr.
+A finished run exits 2 when any scenario failed (0 before rook 0.1.26). Since
+0.1.31 a halted run exits 1, 3 or 4 (0 before, or 2 after a failed scenario),
+but a run stopped by Ctrl-C or a cancelled job can still exit 0 or 2 with
+`halted: true`. `ok: true` can also describe a refused run. Parse JSON only
+when a document exists, otherwise use stderr.
 Read the report by this invocation's run ID, not an old default report.
 
 Follow [verdicts](references/verdicts.md): show **Pass**, **Fail** and **Unable to

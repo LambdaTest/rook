@@ -11,6 +11,10 @@ A person must review the target, its real writes, credit spend and tool grants
 before enabling this workflow. Install the CLI before this recipe; pin its
 version in your own CI for reproducibility. Compatibility is checked through required output fields, not
 an exact version string. Recheck changed commands with `rook help <command>`.
+Since 0.1.30 rook reads only `rook.scenario.v1` scenario files, and earlier
+versions do not read them correctly. Move the job's CLI pin to 0.1.30 or later
+in the same change that commits the `rook migrate` output, converted once on
+one machine; other machines upgrade and pull the converted files.
 
 ```bash
 set -euo pipefail
@@ -22,12 +26,13 @@ rook sync
 run_code=0
 rook run --concurrency 3 --name "ci-$GITHUB_RUN_ID" --json > run.json || run_code=$?
 # 2 = the run finished and a scenario failed (rook 0.1.26+): read the report below.
+# 1, 3 or 4 = refused, failed or halted (a halt exits nonzero since rook 0.1.31).
 if [ "$run_code" -ne 0 ] && [ "$run_code" -ne 2 ]; then
   jq -r '.error // .reason // "rook failed; inspect stderr"' run.json >&2 || true
   echo "rook run exited $run_code; inspect stderr if no diagnostic was returned" >&2
   exit "$run_code"
 fi
-# A declined or interrupted run can exit 0; neither is a completed suite.
+# A declined or interrupted run can exit 0 (a halted one too, before 0.1.31); none is a completed suite.
 jq -e '.ok == true and .discarded == null and .halted == false
   and (.run_id | type == "string" and length > 0)
   and (.report | type == "object") and (.credits | type == "number")' run.json >/dev/null || {
@@ -61,9 +66,17 @@ jq -e '.report.totals.failed == 0 and .report.totals.unjudged == 0
 Gate on both command completion and verdicts: a finished run exits 2 when a
 scenario failed (0 before rook 0.1.26), so the recipe still reads its report.
 A refused run can exit 1 with `ok: true, discarded: "refused"`;
-its diagnostic is `reason`. Read the report by the ID from this invocation,
-never by the default “latest” after an error. An interrupted run retains evidence
-worth reading but is not a completed suite.
+its diagnostic is `reason`. Since 0.1.31 a halted run exits 1, 3 or 4, so the
+recipe stops at the exit check; a cancelled job can still exit 0 or 2 with
+`halted: true`, which the `halted` check catches. Read the report by the ID
+from this invocation, never by the default “latest” after an error. An
+interrupted run retains evidence worth reading but is not a completed suite.
+
+A run that could not upload every verdict keeps its exit code and warns on
+stderr; the run stays unfinished in the web app until `rook runs sync` sends
+them. On a runner discarded after the job, check `agents[].owed_runs` in
+`rook status --json` and run `rook runs sync` while it is above 0;
+`rook runs sync` exits 0 either way.
 
 Fail the job on any Fail or compromised scenario, command error, or incomplete
 run. Do not fail on Unable to Verify alone; print its count and reasons. For
@@ -96,3 +109,11 @@ value, including `false`). A headless command never prompts: a tool call no rule
 covers is refused, and the refusal names its `--allow` rule. Add to the
 `rook run` line only rules a person has reviewed, each naming one call. Never
 pass `--yes`, and never grant a wildcard on a program that can run others.
+In a manually triggered `generate` job, headless `rook generate` (0.1.30+)
+needs `--total N`, the most scenarios it may write, and exits 2 without it
+before spending anything.
+
+Since 0.1.27 a headless run sends rook's operational events and error
+messages from its first run, after a one-time notice on stderr. If the user
+wants them kept on the runner, set `ROOK_TELEMETRY=off` in the job environment
+before the first `rook` command.
