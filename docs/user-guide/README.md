@@ -38,6 +38,9 @@ Rook cannot undo them. Profile authoring, repair, and testing also call the
 agent. Do not rely on a per-target write confirmation in headless mode.
 
 `explore`, `generate`, profile authoring/repair, and `run` spend credits.
+A run that finds failures also explains them by default (since 0.1.20), which
+spends credits for each group of related failures; add `--no-rca` to skip that,
+and run `rook report <run-id> --rca` later if you want the explanation.
 `profile test` calls the target once without Rook model credits. Check
 `rook plan --json` and track your budget across commands; check installed help
 for available limits rather than assuming an aggregate task cap. `credits: null`

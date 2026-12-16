@@ -22,6 +22,12 @@ omit sync and use `run --local` with the same checks. On a plan without Rook
 cloud, such as Starter, sync is refused, so use the local form. Retain project history;
 never cache the home credential directory.
 
+Since 0.1.20, `rook run` explains its failed and compromised results by default,
+which spends credits for each group of related failures, so a job spends more
+when something fails. Add `--no-rca` to the run command when a job should not
+spend on that, and run `rook report <run-id> --rca` afterwards for a run you want
+explained. `--rca` on `rook run` still works and also explains Unable to Verify results.
+
 ## Check outputs and results
 
 `--json` is command-specific. Some releases emit text from `explore`,
