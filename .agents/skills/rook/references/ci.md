@@ -12,8 +12,9 @@ before enabling this workflow. Install the CLI before this recipe; pin its
 version in your own CI for reproducibility. Compatibility is checked through required output fields, not
 an exact version string. Recheck changed commands with `rook help <command>`.
 Since 0.1.30 rook reads only `rook.scenario.v1` scenario files, and earlier
-versions do not read them correctly: upgrade the CLI in CI and on every machine
-that uses the project before committing `rook migrate` output.
+versions do not read them correctly. Move the job's CLI pin to 0.1.30 or later
+in the same change that commits the `rook migrate` output, converted once on
+one machine; other machines upgrade and pull the converted files.
 
 ```bash
 set -euo pipefail
@@ -70,6 +71,12 @@ recipe stops at the exit check; a cancelled job can still exit 0 or 2 with
 `halted: true`, which the `halted` check catches. Read the report by the ID
 from this invocation, never by the default “latest” after an error. An
 interrupted run retains evidence worth reading but is not a completed suite.
+
+A run that could not upload every verdict keeps its exit code and warns on
+stderr; the run stays unfinished in the web app until `rook runs sync` sends
+them. On a runner discarded after the job, check `agents[].owed_runs` in
+`rook status --json` and run `rook runs sync` while it is above 0;
+`rook runs sync` exits 0 either way.
 
 Fail the job on any Fail or compromised scenario, command error, or incomplete
 run. Do not fail on Unable to Verify alone; print its count and reasons. For

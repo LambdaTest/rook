@@ -72,6 +72,26 @@ run = case('interrupted_with_report', no_report=True, expect=['halted: true, rea
 run['halted'] = True
 run['reason'] = 'budget exhausted'
 
+# Since rook 0.1.31 a halted run exits 1, 3 or 4; the recipe stops at the exit check.
+for code, reason in [(1, 'agent_unreachable'), (3, 'unauthorized'), (4, 'budget')]:
+    run = case(f'halted_exit_{code}', exit_code=code, no_report=True, expect=[reason, f'rook run exited {code}'])
+    run['halted'] = True
+    run['reason'] = reason
+
+# A cancelled job keeps exit 2 after a failed scenario, with halted: true.
+run = case('cancelled_after_failure_exit_2', exit_code=2, no_report=True, expect=['halted: true, reason: interrupted'])
+run['halted'] = True
+run['reason'] = 'interrupted'
+
+# Every scenario ran without a Fail, but the failure explanation stopped: exit 4, halted: false.
+case('explanation_stopped_exit_4', exit_code=4, no_report=True, expect=['rook run exited 4'])
+
+# A finished run with a failed scenario exits 2 (0.1.26+): the recipe reads the report, then fails.
+run = case('failed_scenario_exit_2', exit_code=2, expect=['Pass: 1 · Fail: 1'])
+run['report']['totals']['passed'] = 1
+run['report']['totals']['failed'] = 1
+run['report']['totals']['pass_rate'] = 0.5
+
 run = case('missing_run_id', no_report=True)
 del run['run_id']
 
