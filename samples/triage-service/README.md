@@ -86,6 +86,7 @@ cd samples/triage-service
 npm start                              # in another terminal
 rook project create triage-demo        # or: rook project use <name>
 npm run rook:seed -- <project-id>      # the id can be left out when this folder has one project
+rook profile approve triage-local      # once per machine: lets its hook scripts run
 rook profile test triage-local --goal "Please look at T-1043."
 rook run --local
 ```
