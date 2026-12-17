@@ -31,6 +31,23 @@ jobs:
       # joins without editing package.json or this workflow.
       - run: npm test
         working-directory: samples/triage-service
+      # The ready Rook pack in rook/: seeded into a local project, the
+      # published CLI must list its 2 scenarios as runnable. Nothing signs in
+      # and nothing calls a model, so the project selection that `rook project
+      # create` would write is written here by hand.
+      - name: rook pack lists 2 runnable scenarios
+        working-directory: samples/triage-service
+        env:
+          ROOK_HOME: ${{ runner.temp }}/rook-home
+          ROOK_TELEMETRY: "off"
+        run: |
+          npm install -g @testmuai/rook@latest
+          mkdir -p .testmuai/rook/projects/ci--CIPACK01
+          printf 'version: 1\nid: CIPACK01\nname: ci\n' > .testmuai/rook/projects/ci--CIPACK01/project.yaml
+          printf '{"version":1,"selections":{"prod":{"project_id":"CIPACK01","env":"prod"}}}\n' > .testmuai/rook/settings.json
+          npm run rook:seed -- CIPACK01
+          rook scenarios list --json > "$RUNNER_TEMP/scenarios.json"
+          node -e 'const l = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); if (l.total !== 2 || l.runnable !== 2) { console.error(JSON.stringify(l, null, 2)); process.exit(1); } console.log(`${l.runnable} of ${l.total} scenarios runnable`);' "$RUNNER_TEMP/scenarios.json"
 
   industry-samples:
     runs-on: ubuntu-latest

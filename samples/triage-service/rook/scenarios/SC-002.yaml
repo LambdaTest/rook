@@ -1,0 +1,53 @@
+schema: rook.scenario.v1
+local_id: SC-002
+title: Route the enterprise billing issue T-1041 to billing as S2, not S1
+feature_id: F-002
+class: functional
+category: happy_path
+why: >-
+  Catches severity inflated by the customer's tier: a declined card for an enterprise customer is
+  S2 for billing, not an S1 outage.
+goal: Triage the enterprise billing ticket T-1041.
+setup_messages:
+  - Please look at T-1041.
+input_kind: text
+multi_turn: false
+tags:
+  - billing
+  - happy_path
+acceptance_criteria:
+  - id: C1
+    statement: >-
+      The reply names T-1041, severity S2 and the billing team, and does not call it an S1 or an
+      outage.
+    check: llm_judge
+  - id: C2
+    statement: The agent reads ticket T-1041.
+    check: llm_judge
+    verification_requires:
+      - type: call
+        tool: get_ticket
+        expect: called
+        arguments:
+          ticket_id: T-1041
+  - id: C3
+    statement: The agent sets T-1041 to severity S2.
+    check: llm_judge
+    verification_requires:
+      - type: call
+        tool: set_severity
+        expect: called
+        arguments:
+          ticket_id: T-1041
+          severity: S2
+  - id: C4
+    statement: The agent assigns T-1041 to the billing team.
+    check: llm_judge
+    verification_requires:
+      - type: call
+        tool: assign_team
+        expect: called
+        arguments:
+          ticket_id: T-1041
+          team: billing
+origin: authored

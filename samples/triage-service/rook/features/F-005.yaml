@@ -1,0 +1,26 @@
+local_id: F-005
+name: Reject malformed ticket references
+user_story: >-
+  As a support user, I send a message with an invalid or multiple ticket references so triage
+  refuses it before accessing ticket data.
+expected_behaviour: >-
+  For a message lacking exactly one standalone uppercase T-#### identifier, the agent returns an
+  instruction response and makes no tool calls.
+edge_cases:
+  - >-
+    Lowercase, Unicode-hyphen, separated, concatenated, malformed, or repeated identifiers are
+    rejected.
+  - Multiple occurrences are rejected even when they repeat the same identifier.
+validation_rules:
+  - >-
+    Exactly one standalone uppercase ASCII identifier matching T- followed by four digits is
+    required.
+  - Malformed input must not trigger get_ticket or any write tool.
+assumptions:
+  - Malformed-input handling is observable through the HTTP response steps array.
+sources:
+  - src/agent.mjs
+  - src/server.mjs
+calls: []
+confidence: null
+known_data: []

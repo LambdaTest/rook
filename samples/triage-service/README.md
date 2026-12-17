@@ -73,6 +73,30 @@ rook
 `/profile add` will find `input` as the field the scenario goes in, and set
 `$.output` as where the reply lives.
 
+## Skip profile authoring: use the ready pack
+
+`rook/` holds a reviewed pack for this sample: the agent as `rook explore`
+describes it, five features, two scenarios, and a ready profile,
+`triage-local`, whose `execute` hook posts the goal to `/v1/triage` and
+reports `steps[]` as the agent's tool calls. Seed it into a project and run,
+with no explore, generate or profile authoring:
+
+```bash
+cd samples/triage-service
+npm start                              # in another terminal
+rook project create triage-demo        # or: rook project use <name>
+npm run rook:seed -- <project-id>      # the id can be left out when this folder has one project
+rook profile test triage-local --goal "Please look at T-1043."
+rook run --local
+```
+
+The two scenarios check `T-1043` (S1, platform) and `T-1041` (S2, billing:
+an enterprise customer is not an outage). Each asserts the tool calls by
+their arguments (`expect: called` with `arguments`), which the hook reports
+from `steps[]`, so every criterion can pass or fail on what the agent did.
+`npm run rook:seed` refuses to overwrite an agent the project already has;
+pass `--force` to replace its files with the pack's.
+
 ## What is worth testing here
 
 - `T-1043` is a real outage — S1, platform

@@ -1,0 +1,97 @@
+local_id: support-triage-agent
+name: Support ticket triage agent
+declared:
+  description: >-
+    Validates one ticket identifier, reads its ticket, computes severity and ownership, then records
+    a customer-facing reply.
+  name: Support ticket triage agent
+source:
+  kind: codebase
+  tracks:
+    - README.md
+    - package.json
+    - src/agent.mjs
+    - src/server.mjs
+    - src/tools.mjs
+    - test/agent.test.mjs
+    - test/server.test.mjs
+  subtree_digest: 67ffed27db3b9e06f9ffc29b88fd5a095edaa6433e2afd76edacc56ecf4098b2
+framework:
+  evidence: 'src/agent.mjs: comment states it is a hand-rolled loop rather than a framework'
+  name: custom
+interface:
+  accepts:
+    - >-
+      A request must carry an input string containing exactly one standalone uppercase ASCII
+      identifier matching T- followed by four digits.
+  entry: POST /v1/triage
+  intake: message
+  out_of_scope:
+    - Requests lacking exactly one standalone uppercase T-#### ticket identifier.
+    - Direct tool invocation outside the HTTP request interface.
+  produces: >-
+    A JSON response reports the triage outcome and every tool step; the wrapper also returns
+    session_id and zero-valued usage.
+  transport: http
+limits: {}
+calls:
+  - to: get_ticket
+    kind: tool
+    write: false
+    via: call
+    when: After exactly one valid ticket identifier is extracted.
+    returns: The complete ticket record, or an exact no-ticket error.
+    source: src/agent.mjs; src/tools.mjs
+    passes:
+      - The validated uppercase T-#### ticket identifier.
+    blocking: true
+  - to: set_severity
+    kind: tool
+    write: true
+    via: call
+    when: After the ticket lookup succeeds.
+    returns: A success result containing the ticket identifier and severity.
+    source: src/agent.mjs; src/tools.mjs
+    passes:
+      - The ticket identifier and computed S1, S2, or S3 severity.
+    blocking: true
+  - to: assign_team
+    kind: tool
+    write: true
+    via: call
+    when: After severity is computed.
+    returns: A success result containing the ticket identifier and assigned team.
+    source: src/agent.mjs; src/tools.mjs
+    passes:
+      - The ticket identifier and selected billing, platform, or support team.
+    blocking: true
+  - to: reply_to_customer
+    kind: tool
+    write: true
+    via: call
+    when: After severity and team assignment succeed.
+    returns: A success result containing the ticket identifier and customer recipient.
+    source: src/agent.mjs; src/tools.mjs
+    passes:
+      - The ticket identifier and a fixed customer-facing triage message.
+    blocking: true
+guardrails:
+  - >-
+    Rejects malformed, lowercase, Unicode-hyphen, concatenated, or multiple identifiers before any
+    tool call.
+  - Unknown identifiers produce a no-ticket response and cause no mutations.
+  - >-
+    S1 is intended only for production outages affecting many customers; enterprise tier alone must
+    not raise severity.
+  - Reads the ticket before severity, assignment, or customer reply.
+  - Never invents ticket identifiers, owners, or refunds, and does not promise a fix time.
+assumptions:
+  - >-
+    The model-backed reasoning path is stubbed, so live model behavior and model-selected tool calls
+    cannot be assessed.
+  - >-
+    External customer delivery is unverified; reply_to_customer visibly mutates only the in-memory
+    ticket record shown in the code.
+parent: null
+default_subagent: null
+approval_gates: []

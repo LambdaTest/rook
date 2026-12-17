@@ -1,0 +1,31 @@
+local_id: F-001
+name: Triage a broad production outage
+user_story: >-
+  As a support user, I send a message containing T-1043 so the production outage is urgently routed
+  to platform.
+expected_behaviour: >-
+  For message text containing exactly T-1043, the agent reads the ticket, records S1 severity,
+  assigns platform, and replies without a fix-time promise.
+edge_cases:
+  - >-
+    The production outage ticket is enterprise tier but remains S1 because impact determines
+    severity.
+  - The subject contains an em dash and the phrase all API calls 500.
+validation_rules:
+  - S1 is selected only when the subject matches the outage rule.
+  - The customer reply identifies T-1043, S1, and platform without promising a resolution time.
+calls:
+  - get_ticket
+  - set_severity
+  - assign_team
+  - reply_to_customer
+assumptions:
+  - The HTTP request body supplies the message under an input field.
+  - Successful triage performs all three writes in sequence after ticket lookup succeeds.
+sources:
+  - src/agent.mjs
+  - src/tools.mjs
+  - README.md
+known_data:
+  - 'T-1043: subject "Production outage — all API calls 500", enterprise tier, opened 2026-08-01'
+confidence: null
