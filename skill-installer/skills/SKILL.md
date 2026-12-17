@@ -1,7 +1,7 @@
 ---
 name: rook
 license: Apache-2.0
-compatibility: Live testing requires the Rook CLI, network access and a TestMu AI account; CI examples require bash and jq.
+compatibility: Live testing requires the Rook CLI, network access and a TestMu AI account or a free trial; CI examples require bash and jq.
 description: Use rook to test, evaluate, red-team or regression-check an AI agent the user owns, or to interpret saved Rook results. Does not apply to ordinary unit tests, browser automation or web UI checks without an AI agent under test.
 ---
 
@@ -51,6 +51,7 @@ Use the next command needed by the current state:
 | Need | Command |
 | --- | --- |
 | Sign in | `rook login`; in CI, export `LT_USERNAME` and `LT_ACCESS_KEY` (no login step) |
+| No account | Only when `rook whoami` says `not signed in` and the person has no account: ask first, then follow the [free trial](references/trial.md) |
 | Select a project | `rook project use <id>` or `rook project create <name>` |
 | Discover agents | `rook explore . --json` |
 | Select an agent | `rook agent use <id>` |
@@ -96,7 +97,8 @@ Rook checks the organisation's Agent Assurance plan before any model call or
 credit spend, whatever the balance. A `plan_required` or `upgrade_plan` refusal
 means the plan does not cover that step; nothing ran or was charged. Tell the
 user what their plan does not include and do not retry. Do not pass on the
-billing, upgrade or trial link the refusal names, or start a purchase; for plan
+billing, upgrade or trial link the refusal names, or start a purchase (a free
+trial's own claim link is different: see [free trial](references/trial.md)); for plan
 options, point to [TestMu AI pricing](https://www.testmuai.com/pricing/). A plan
 without Rook cloud runs locally: when sync or cloud status is refused, use
 `rook run --local` for a local result. See
@@ -131,6 +133,7 @@ own reading of the agent reply.
 - [CI](references/ci.md): complete pipeline and verdict gating.
 - [MCP](references/mcp.md): server discovery, approval and configuration.
 - [Troubleshooting](references/troubleshooting.md): setup failures and version-specific verification limitations.
+- [Free trial](references/trial.md): no account: when to ask, starting a trial, signing in, the claim link, a sample run that fits, the trial's end and errors.
 - [Headless contracts](references/headless-contract.md): JSON shapes and saved-file locations.
 
 Project evidence lives under `.testmuai/rook/`. Credentials and session state
