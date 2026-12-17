@@ -120,8 +120,8 @@ With an account, the same commands are a quick proof check that Rook works.
 Skip the notes that apply only to a trial.
 
 ```bash
-git clone --depth 1 https://github.com/LambdaTest/rook.git rook-samples
-cd rook-samples/samples/triage-service
+curl -fsSL https://codeload.github.com/LambdaTest/rook/tar.gz/main | tar -xz --strip-components=2 rook-main/samples/triage-service
+cd triage-service
 npm start &
 rook project create triage-demo
 npm run rook:seed
@@ -130,6 +130,9 @@ rook profile test triage-local --goal "Please look at T-1043."
 rook run --local --no-rca --only SC-002 --json
 ```
 
+- The first line downloads only the sample, into `./triage-service` in the
+  current folder. If that folder already exists, ask before replacing it. On
+  Windows, use `curl.exe`; `tar` ships with Windows 10 and later.
 - `npm start` serves the sample agent on `127.0.0.1:9110`. Note its PID so you
   can stop it.
 - `rook:seed` copies a ready agent, two scenarios and the `triage-local`
