@@ -114,7 +114,7 @@ To check the trial: `POST <host>/api/agentic/trial/status` with
 `{"claim_code": "…"}`. It answers with `status` (`active`, `claimed` or
 `expired`) and `ends_at`.
 
-## 4. Run the sample: one scenario
+## 4. Run the sample: one scenario (the proof check)
 
 With an account, the same commands are a quick proof check that Rook works.
 Skip the notes that apply only to a trial.
