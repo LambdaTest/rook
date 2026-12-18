@@ -49,6 +49,47 @@ check above applies.
 `profile fix [id] --what "<what is wrong>"` diagnoses and repairs; without
 `--what` it runs the profile and finds out.
 
+## Approving hook scripts
+
+A profile and the agent's `scripts/` folder can arrive with a clone or a pull,
+so rook runs them only after a person on this machine approves them:
+
+```bash
+rook profile show <id>               # the approval state, and the scripts it runs
+rook profile approve <id> --json     # one profile
+rook profile approve --all --json    # every profile of the active agent
+```
+
+Until then, and again after the profile's hook settings or any file in
+`scripts/` change, `run`, `profile test` and `profile fix` refuse with
+`hooks_not_approved` (exit 1, nothing charged). The refusal names the files to
+read and the approve command. `profile add` stops on `scripts/` files nobody
+approved. Read every file the refusal or `profile show` lists, and approve only
+with the person's yes. `approve --json` prints
+`{ ok, profiles: [{ profile, files, loads_from_outside }] }`; tell the person
+about any file under `loads_from_outside`. A script outside the repository
+never runs. Approvals live in `~/.testmuai/rook/settings.json`, so each machine
+and each CI runner approves for itself. `profile add` approves the files it
+writes as it writes them. Judging a run's saved answers again (`--phases
+judge`) runs no hook and needs no approval.
+
+## What a hook reports
+
+When the agent answers with an HTTP error, the `execute` hook exits non-zero
+and prints `{"http_status": N}` as its last stdout line. A 5xx the agent
+answered is then Unable to Verify (`agent_server_error`) and does not count
+toward stopping the run after three unreached scenarios; 502 to 504, 520 to 526
+and 599 still mean the agent was never reached. Profiles that `rook profile add`
+writes from 0.2.0 do this. An older hook that prints no code works as before.
+
+A hook keeps a file as evidence by writing it to `ROOK_ARTIFACTS_DIR`. A path
+in a hook's reply is copied only from inside the scenario's own folder; other
+paths are listed as missed. Files over 8 MB, or past 32 MB in one scenario, stay
+on this machine. For links that the `collect` hook returns, see
+[headless contracts](headless-contract.md#grants-and-accounting).
+
+## Resets and concurrency
+
 A reset between scenarios belongs in the `open` hook. Rook also calls `open`
 before a fresh-session probe, with `ROOK_OPEN_REASON=fresh_session_probe`; the
 reset must skip then, or it erases what the probe looks for. A profile with a

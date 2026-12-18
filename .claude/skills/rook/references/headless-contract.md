@@ -17,6 +17,8 @@ and a second signal exits 130 with no JSON. A run whose scenarios all ran
 without a Fail but whose failure explanation stopped also exits 1, 3 or 4, with
 `halted: false`, and stderr reads `rook: <why> — run stopped, exit N`.
 `rook report --rca` that halts while explaining also exits 1, 3 or 4 (0.1.31+).
+Since 0.2.0 a run whose only problem is a failed scenario (exit 2) prints no
+`Diagnostic ID … Log …` footer.
 
 Since 0.1.30 `rook generate` exits 0 when it finished, when there was nothing
 to do, or when the plan was declined. It exits 2 when it refused the request (a
@@ -24,7 +26,8 @@ bad flag value, no active agent, `total_required`) or could not finish it: a
 failed writer, a scenario check that did not answer, a busy workspace, an
 interrupt, an unexpected error, or (0.1.31+) a `--replace` id that was not
 replaced. When a lost sign-in or credits stopped it, it exits 3 or 4 instead.
-`rook scenarios` exits 2 on scenario files in the old format.
+`rook scenarios` exits 2 on scenario files in the old format and, since
+0.2.0, on a scenario file that is not valid YAML.
 
 Exit 3 means sign-in is needed (`auth status` and `whoami` report it with
 exit 1), exit 4 means the account is out of Agent Assurance credits, and exit
@@ -38,11 +41,12 @@ Commands that emit JSON write one document to stdout and prose to stderr.
 | Command with `--json` | Output |
 | --- | --- |
 | `plan` | `{ username, user_id, org_name, org_id, subscription, credits }`; null credits means the balance could not be read |
-| `run` | `{ ok, error?, run_id?, halted, reason?, discarded?, unrunnable?, flag_problems?, credits, report? }` |
+| `run` | `{ ok, error?, run_id?, halted, reason?, discarded?, code?, unrunnable?, flag_problems?, credits, report? }`; a refusal's `code` names it, such as `hooks_not_approved` |
+| `profile approve` (0.2.0) | `{ ok, profiles: [{ profile, files, loads_from_outside }] }` |
 | `report` | `{ run_id, name?, dir, report }`; `dir` is the evidence folder |
 | `scenarios list` | `{ agent_id, profile_id, total, runnable, scenarios: [{ scenario_id, title, feature_id, class, category?, state, excluded, excluded_reason?, capped, unrunnable, multi_turn, criteria }] }`; since 0.1.30 rows carry no `metadata_version` and there is no `notice` list |
 | `generate` (0.1.30+) | one object on every path but a parser error: `{ ok, written, replaced, counts, planned_total, written_total, skipped, declined, gaps, dropped, credits, summaries, plan_id?, credits_estimate?, discarded?, code?, reason? }`; each item of `skipped`, `declined`, `gaps` and `dropped` is `{ code, reason }`, not a string |
-| `migrate` | `{ applied, left_to_fix, agents: [{ agent_id, applied, backup?, files }] }`; `rook migrate --json` is a preview and writes nothing; a refusal is `{ ok: false, error }` with exit 1, and its error says what was already converted |
+| `migrate` | `{ applied, left_to_fix, agents: [{ agent_id, applied, backup?, files }] }`; each file is `{ file, action, scenario_id?, reason?, command?, changes?, held_reason?, recheck?, recheck_reason? }`, and since 0.2.0 `action` can be `unrule` and `held_reason` names a scenario generate held back; `rook migrate --json` is a preview and writes nothing; a refusal is `{ ok: false, error }` with exit 1, and its error says what was already converted |
 | `scenarios exclude/include/delete` | `{ ok: true, verb, ... }` |
 | `status` | `{ project_id, offline, agents: [{ local_id, name, tree, offline, features, scenarios, profiles, unfinished_runs, owed_runs }], runs? }` |
 | `mcp list` | `{ errors, servers: [{ name, origin, transport, state, source, changed_since_approval, shadowed_by }] }` |
@@ -71,6 +75,9 @@ Use `error`, or `reason` when present. Translate remedy tokens with
 [troubleshooting](troubleshooting.md).
 
 - `discarded: "refused"` can accompany `ok: true` and exit 1. Nothing ran.
+  Since 0.2.0 `code: "hooks_not_approved"` means the profile's hook scripts are
+  not approved on this machine; `reason` names the files and the
+  `rook profile approve` command (see [profiles](profiles.md)).
 - `discarded: "declined"` can exit 0 without a run.
 - `halted: true` can retain a report. Since 0.1.31 a halted run exits 1 (the
   agent never answered, rook's service could not be reached or is older than
@@ -112,6 +119,15 @@ not grant a wildcard on a program that can run others. Existing deny policy
 still applies. Stored grants in `~/.testmuai/rook/settings.json` can authorize
 calls even when no flag is present; omitting flags is not a read-only guarantee.
 
+A link that the profile's `collect` hook returns is saved as evidence only
+after rook checks where it leads (0.2.0). In an interactive run, a localhost or
+private-network link asks first, and a yes keeps that address for the run.
+Headless, or with `--yes`, it is skipped unless a rule names the host:
+`--allow 'fetch_url(http://127.0.0.1:3000/*)'` or `download(...)`. The run ends
+by listing the links it did not save, with the rule for each. The cloud
+metadata address, redirects to localhost, https-to-http redirects and more than
+five redirects are always skipped.
+
 Record reported spend when available. `profile add` may print no total. A change
 in `rook plan --json` balance reflects the whole account, possibly including
 other activity. Keep it distinct from a command receipt, and retain both figures
@@ -143,9 +159,9 @@ assuming either form. Under its `agents/<agent-id>/` directory:
 | `runs/<run-id>/report.yaml` | Report returned by `report --json` |
 | `runs/<run-id>/scenarios/<scenario-id>/` | `snapshot.yaml`, `request.json`, `response.json`, artifacts and `verdict.yaml`; since 0.1.29, the judge's tool-call answers in `evidence/answers/` (kept on the machine) |
 
-Home state at `~/.testmuai/rook/` includes credentials, grants and session
-transcripts. Each session's `transcript.jsonl` records the input and output of
-every role call, including refused, failed and interrupted calls. Since 0.1.12
+Home state at `~/.testmuai/rook/` includes credentials, grants, hook-script
+approvals (0.2.0) and session transcripts. Each session's `transcript.jsonl`
+records the input and output of every role call, including refused, failed and interrupted calls. Since 0.1.12
 it also records tool calls, each message sent to the target and its reply,
 jobs, per-agent sync results, run phases and scenario outcomes, so a killed run
 keeps the turns it exchanged. Lines carry `v: 2`: object keys starting with `$`

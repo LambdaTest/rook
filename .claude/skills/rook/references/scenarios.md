@@ -28,7 +28,9 @@ references.
 Since 0.1.30 rook reads only scenario files that say `schema: rook.scenario.v1`.
 Any other file in an agent's `scenarios/` folder stops `run`, `sync`,
 `generate` and `scenarios` before they run, sync or write anything, with a
-message that names the files and says to run `rook migrate`.
+message that names the files and says to run `rook migrate`. Since 0.2.0 a
+scenario file that is not valid YAML, or is empty, a list or a single value,
+stops them too, naming the file and line. It is fixed by hand.
 
 ```bash
 rook migrate --json          # preview: writes nothing
@@ -52,6 +54,17 @@ it: for some generated attacks a `rook generate` command, which spends credits
 `migrate` cannot convert is listed with what it needs, and `migrate` exits 1,
 the preview included: report those files to the user. Show the user the
 converted files to review and commit. Saved runs are not converted.
+
+Since 0.2.0 `migrate` also names each scenario that generate had held back
+(`executable: false`), with its reason (`held_reason` in `--json`). It turns an
+old `mcp_probe` criterion into a plain judged criterion. When it converts a
+`regex` or `json_path` check, it names the dropped pattern or path instead of
+adding a "Rule: the reply …" sentence; a v1 file that an earlier `migrate` gave
+that sentence is listed as `unrule`, and `migrate` removes the sentence on a
+yes, keeping the original in the backup. `rook migrate --recheck` asks
+generate's checker about the files it converts before writing, and excludes
+the ones it vetoes with the reason. It spends credits, so run it only when the
+user asks. Plain `rook migrate` stays free and offline.
 
 In a `rook.scenario.v1` file, `setup_messages` are exactly what rook sends, one
 per turn, and `goal` is the aim the judge grades against, sent only when
@@ -184,12 +197,16 @@ rook run --resume <id> --json                         # carry finished work into
 Since 0.1.31 a new run that asks for a later phase without `execute`
 (`--phases judge`, or `--skip execute` without `--run <id>`) is refused before
 anything starts; continue the earlier run with `--run <id>`. A `--local` run
-stays local when continued with `--run <id>` (0.1.31+), but `--resume <id>` of
-a local run without `--local` is a new run that uploads what it carries
-forward: pass `--local` on every continuation of a local run. Resuming a run
+stays local when continued with `--run <id>` (0.1.31+) or `--resume <id>`
+(0.2.0+), with or without `--local`. Before 0.2.0, `--resume` of a local run
+without `--local` uploaded what it carried forward. Resuming a run
 made before 0.1.29 judges its adaptive attacks again, which spends judging
 credits. A run made before 0.1.30 can be continued with `--phases judge` only,
-from a converted copy of its snapshots; any other phase halts.
+from a converted copy of its snapshots; any other phase halts. Since 0.2.0
+`--run <id> --phases judge` checks each scenario against the hooks its evidence
+was recorded under, not today's profile. When it refuses, it prints a ready
+rerun command for each group of scenarios and says whether that runs the agent
+again.
 
 Without `--only`, a run selects at most two scenarios per attack pattern; the
 rest are skipped as `pattern <id> already has 2 candidates in this run`. Name
