@@ -8,19 +8,25 @@ signs in from `LT_USERNAME`/`LT_ACCESS_KEY` directly, ahead
 of any stored sign-in, so the recipe needs no `rook login` step and the key never
 appears on a command line. Set `GITHUB_RUN_ID` to a job label outside GitHub Actions.
 A person must review the target, its real writes, credit spend and tool grants
-before enabling this workflow. Install the CLI before this recipe; pin its
-version in your own CI for reproducibility. Compatibility is checked through required output fields, not
-an exact version string. Recheck changed commands with `rook help <command>`.
+before enabling this workflow. Install Rook 0.2.0 or later before this recipe
+and pin that version in your own CI. Once the service requires 0.2.0, a job
+pinned to an older version stops with `remedy: update`. Compatibility is
+checked through required output fields, not an exact version string. Recheck
+changed commands with `rook help <command>`.
 Since 0.1.30 rook reads only `rook.scenario.v1` scenario files, and earlier
-versions do not read them correctly. Move the job's CLI pin to 0.1.30 or later
-in the same change that commits the `rook migrate` output, converted once on
-one machine; other machines upgrade and pull the converted files.
+versions do not read them correctly. If the committed scenarios predate 0.1.30,
+commit the `rook migrate` output, converted once on one machine, in the same
+change that moves the job's pin; other machines upgrade and pull the converted
+files.
 
 ```bash
 set -euo pipefail
 printf 'Rook CLI: %s\n' "$(rook --version)" >&2
 rook project use "$ROOK_PROJECT_ID"
 rook agent use "$ROOK_AGENT_ID"
+# Hook scripts run only once approved on this runner (rook 0.2.0+). This trusts
+# the profile and scripts/ as committed: review changes to them as code.
+rook profile approve --all
 # A committed tree is not an upstream record. Publish the profile/scenarios first.
 rook sync
 run_code=0
@@ -79,8 +85,14 @@ them. On a runner discarded after the job, check `agents[].owed_runs` in
 `rook runs sync` exits 0 either way.
 
 Fail the job on any Fail or compromised scenario, command error, or incomplete
-run. Do not fail on Unable to Verify alone; print its count and reasons. For
-per-criterion evidence, read the verdicts under the returned run directory as
+run. Do not fail on Unable to Verify alone; print its count and reasons. Since
+0.2.0, when the profile's hook reports the agent's HTTP status, a 5xx that the
+agent answered is Unable to Verify (`agent_server_error`) where the run used to
+halt, so a job against a failing agent can pass. If an erroring agent must fail
+the job, also require `.report.totals.unverifiable_agent == 0`. A scenario file
+that is not valid YAML stops `rook sync` and `rook run`, naming the file and
+line, so the job fails at that step. For per-criterion evidence, read the
+verdicts under the returned run directory as
 shown in `verdicts.md`. Unrunnable scenarios are printed as an assurance gap;
 this recipe does not fail on that gap alone. Optional summary fields are not
 required for the gate.
@@ -109,6 +121,10 @@ value, including `false`). A headless command never prompts: a tool call no rule
 covers is refused, and the refusal names its `--allow` rule. Add to the
 `rook run` line only rules a person has reviewed, each naming one call. Never
 pass `--yes`, and never grant a wildcard on a program that can run others.
+In CI a localhost or private-network link that the profile's `collect` hook
+returns is not saved unless a reviewed rule names its address, such as
+`--allow 'fetch_url(http://127.0.0.1:3000/*)'`; a criterion that needed it can
+end Unable to Verify.
 In a manually triggered `generate` job, headless `rook generate` (0.1.30+)
 needs `--total N`, the most scenarios it may write, and exits 2 without it
 before spending anything.

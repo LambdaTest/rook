@@ -20,9 +20,13 @@ if a == ['--version']:
  print(case.get('version', '0.1.1'))
 elif a and a[0] in ['login', 'project', 'agent', 'explore', 'generate']:
  print('synthetic setup')
+elif a == ['profile', 'approve', '--all']:
+ pathlib.Path('approved').touch()
 elif a == ['sync']:
  pathlib.Path('synced').touch()
 elif a and a[0] == 'run':
+ if not pathlib.Path('approved').exists():
+  print('fixture: hook scripts were not approved', file=sys.stderr); sys.exit(1)
  if not pathlib.Path('synced').exists():
   print('fixture: scenarios were not synced', file=sys.stderr); sys.exit(1)
  if not case.get('empty'): print(json.dumps(case['run']))

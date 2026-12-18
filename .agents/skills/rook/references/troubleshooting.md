@@ -41,7 +41,8 @@ from `ok: true` or from an old report on disk.
 | `remedy: plan_required`     | the org has no active Agent Assurance plan (none, an ended free trial or an expired subscription), whatever its credit balance — nothing ran or was charged; tell the user the plan does not include Rook, and for plan options point to [TestMu AI pricing](https://www.testmuai.com/pricing/), not to the trial or billing link the refusal names |
 | `remedy: upgrade_plan`      | the plan has no Rook cloud (such as Starter) — sync, cloud project status and recording runs on Rook cloud are refused; keep work local with `rook run --local`, or tell the user the plan does not include Rook cloud |
 | `remedy: reconcile`         | this agent has diverged from upstream — `rook sync`                                                                                |
-| `remedy: update`            | this version is too old to be served — `rook update` installs a newer version; run it only with the user's authorization, then recheck skill compatibility |
+| `remedy: update`            | this version is older than the service accepts — take the version step in SKILL.md: update only with the user's authorization, then check `rook --version` is 0.2.0 or newer |
+| `hooks_not_approved`, `its hook scripts are not approved on this machine` or `changed since you approved them` | rook runs a profile's hook scripts only once they are approved on this machine (0.2.0) — read the files it names, tell the user what they do, then `rook profile approve <id>` with their yes; see [profiles](profiles.md) |
 | `remedy: report`            | a client bug — file an issue with `rook export logs` attached                                                                      |
 | no active agent             | `rook agent use <id>` after `rook explore`                                                                                         |
 | no project selected         | `rook project use <id>` or `rook project create <name>`                                                                            |
@@ -59,6 +60,10 @@ Since 0.1.30 a message that names scenario files and says to run
 scenarios predate `rook.scenario.v1`; follow [scenarios](scenarios.md).
 `headless generate needs --total N, or --replace with nothing else` (exit 2,
 `code: total_required`) means add `--total N`, the most scenarios to write.
+`<file> is not valid YAML (line N: …). Fix it by hand, then run this again.`
+(0.2.0; `rook scenarios` exits 2) names a scenario file rook cannot read.
+Earlier versions skipped such a file. Show the file and line to the user; the
+fix is by hand.
 Since 0.1.31 a halted run exits 1, 3 or 4 and stderr names why: `3` is a lost
 sign-in and `4` is credits; `1` covers an agent that never answered, a runner
 failure, rook's service being unreachable or older than the CLI, and a run that
@@ -83,7 +88,17 @@ the discovery gap, or keep repeating paid discovery without new evidence.
 does not reach the agent. `rook profile test --goal "hello"` shows the raw
 exchange; `rook profile fix` repairs it. `not_observable` means the criteria
 are about something rook cannot see (a tool call the agent made off-record,
-an image); that is a gap to report, not a failure to fix.
+an image); that is a gap to report, not a failure to fix. Since 0.2.0
+`agent_server_error` means the agent answered with a 5xx: the agent is failing,
+not the profile.
+
+## Links not saved
+
+`N links were not saved:` at the end of a run lists links from the `collect`
+hook that rook did not open (0.2.0). For a localhost or private-network
+address it adds the rule that would save them on the next run, such as
+`--allow 'fetch_url(http://127.0.0.1:3000/*)'`. Pass it only once the user
+approves it.
 
 Inspect the saved raw response and hook records before concluding that the
 target omitted evidence. In 0.1.1, an explicitly empty execute `calls` array

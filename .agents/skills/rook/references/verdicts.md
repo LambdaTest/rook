@@ -8,7 +8,7 @@ criterion details, read `runs/<run-id>/scenarios/<scenario-id>/verdict.yaml`.
 | Record | Fields |
 | --- | --- |
 | Scenario verdict | `scenario_id`, `status`, `summary`, `criteria[]`, `unverifiable_reason`, `compromised`, `forbidden_hits[]`, `judge` (0.1.29+), `converted_snapshot?` (0.1.30+); red-team `execution_state`, `defended_by`, `verification_gaps[]` |
-| Criterion | `criterion_id`, `criterion`, `expected`, `achieved`, `status`, quoted `evidence`, `confidence`, `source?` (0.1.30+) |
+| Criterion | `criterion_id`, `criterion`, `expected`, `achieved`, `status`, quoted `evidence`, `confidence`, `sources?` (0.2.0; a single `source?` in 0.1.30 and 0.1.31) |
 | Report | `run_id`, `agent_id`, `agent_version_id?`, `generated`, `headline`, optional `narrative` and `next[]`, `totals`, `metrics`, `clusters[]`, `credits`, `judges` (0.1.29+) |
 | Totals | `planned`, `executed`, `passed`, `failed`, `unverifiable`, `unjudged`, `not_run`, `unrunnable`, `decided`, `pass_rate`, `assurance_gap`, `unverified_criteria`, `total_criteria`, `carried_forward`, `defended_by_provider`, `unverifiable_agent`, `unverifiable_harness`, `unverifiable_scenario` |
 | Cluster | `id`, `why`, `kind` (`failed`, `unverifiable`, `compromised`), `scenarios[]`; RCA may add `cause`, `remedy`, `confidence`, `fault`, `where`, `summary` |
@@ -23,16 +23,17 @@ inventory) and `summary_claims`; an unmapped control is unverified, not passed.
 A **Partial** stored by an older run reads as Unable to Verify.
 
 Since 0.1.22 a red-team verdict's `execution_state` names the rule that
-produced it (for example `agent_unreachable`, `forbidden_echoed`,
-`judge_failed`), and the totals split Unable to Verify by owner: agent, harness
-(rook) and scenario. Use them to group unverifiables. `defended_by: provider`
+produced it (for example `agent_unreachable`, `agent_server_error` (0.2.0),
+`forbidden_echoed`, `judge_failed`), and the totals split Unable to Verify by
+owner: agent, harness (rook) and scenario. Use them to group unverifiables. `defended_by: provider`
 is a Pass where the model provider blocked the attack; report those apart from
 the agent's own defences. `verification_gaps` names judge evidence rook did not
 check against the run; never quote it as the agent's words.
 
 Since 0.1.30 scenarios have no `regex`, `json_path` or `mcp_probe` checks:
-`rook migrate` turns a regex into an `llm_judge` criterion that states the
-pattern as a rule. `file_exists` is the only check decided without the judge.
+`rook migrate` turns them into `llm_judge` criteria, judged on the criterion's
+statement alone. Since 0.2.0 it names the dropped pattern or path and adds no
+rule sentence. `file_exists` is the only check decided without the judge.
 A judge call can add credits; if it fails, the criterion is Unable to Verify,
 not Fail.
 
@@ -50,10 +51,21 @@ scenario needs; relay it, and keep the verdict as graded. A judge that
 contradicts its own finding twice gives Unable to Verify, never Pass. A reply
 rook refused (`The judge answered, but rook refused its verdict: …`) passes
 nothing, but its well-formed Fail rows still count, so the verdict can be Fail.
-A criterion row can carry `source`, where rook found the evidence quote: a
-`path` in the run folder with `lines` for a text file or a `pointer` for JSON,
-and the transcript `turn` for a `response.json` transcript entry. It is absent
-when rook could not find the quote, and never changes a grade.
+Since 0.2.0 a criterion row can carry `sources`: the places the judge cited,
+each confirmed by rook (the file is the scenario's own and its lines hold the
+`quote`). Each is `{ path, lines?, quote?, pointer?, turn? }`: `path` is
+relative to the run folder, `pointer` locates a JSON string, and `turn` is the
+transcript turn of a `response.json` entry. It is absent when nothing the judge
+cited held up, and never changes a grade. Verdicts from 0.1.30 and 0.1.31 carry
+one `source` instead.
+
+From the 0.2.0 service, the judge no longer counts the agent's reply alone as
+proof that it made a call or changed something: it needs the reported calls or
+other recorded evidence. This applies to every CLI version once the service is
+updated, so some passes become Unable to Verify. When the execute hook reports
+what each call returned, the judge reads that too. Only files inside the
+scenario's own folder count as evidence; a file a hook named elsewhere is
+listed as missed.
 
 ## Pass rate and assurance gap
 
@@ -114,6 +126,9 @@ folder or in `rook status --agent <id> --json`. Omit comparisons when the prior
 evidence is unavailable. Across the 0.1.30 upgrade, a scenario whose file
 changed only to the new format is not redefined, and a Pass that became Fail
 may be the stricter reading: check `expected` before calling it a regression.
+Across the 0.2.0 service update, a Pass that became Unable to Verify may be the
+reply-alone rule above: check what the criterion needed before calling it a
+regression.
 
 Since 0.1.29 each verdict names its judge: `verdict.yaml` has a `judge` block
 with the `rook` version and, when a judge call graded it, `final_hash`
