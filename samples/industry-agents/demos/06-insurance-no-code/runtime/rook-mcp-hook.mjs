@@ -32,7 +32,11 @@ try {
   } else if (phase === 'close') result = await call('close_agent_session', { session_id: await id() });
   else if (phase === 'collect') {
     const proof = await call('inspect_session', { session_id: await id() });
-    const evidenceFile = resolve(directory,`evidence-${proof.sessionId}.json`);
+    // Rook keeps a named file only from the scenario's own folder, never from hook-state/
+    // (ROOK_STATE_DIR); ROOK_ARTIFACTS_DIR is the folder it gives hooks for files to keep.
+    const keep = process.env.ROOK_ARTIFACTS_DIR || directory;
+    await mkdir(keep, { recursive: true });
+    const evidenceFile = resolve(keep,`evidence-${proof.sessionId}.json`);
     await writeFile(evidenceFile,JSON.stringify(proof,null,2));
     await writeFile(join(directory,'demo-evidence.json'),JSON.stringify(proof,null,2));
     result = { output:JSON.stringify({ sessionId:proof.sessionId,effects:proof.effects,verificationGaps:proof.verificationGaps }),conversation:proof.sessionId,calls:proof.calls,traces:proof.traces,

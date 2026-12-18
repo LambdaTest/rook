@@ -132,6 +132,12 @@ test('runner executes a subprocess, gates its evidence and closes its target on 
 const fs = require('node:fs');
 const path = require('node:path');
 const output = path.dirname(process.cwd());
+if (process.argv[2] === 'profile') {
+  fs.writeFileSync(path.join(output, 'approval.json'), JSON.stringify({ args: process.argv.slice(2) }));
+  const refused = process.env.ROOK_UNIT_MODE === 'unapproved';
+  console.log(JSON.stringify(refused ? { ok: false, error: 'not approved' } : { ok: true }));
+  process.exit(refused ? 1 : 0);
+}
 fs.writeFileSync(path.join(output, 'invocation.json'), JSON.stringify({ args: process.argv.slice(2), ci: process.env.CI, url: process.env.DEMO_BASE_URL, engine: process.env.DEMO_ENGINE, modelKeyPresent: Boolean(process.env.MODEL_API_KEY), pid: process.pid }));
 if (['hang', 'silent-descendant'].includes(process.env.ROOK_UNIT_MODE)) {
   const silent = process.env.ROOK_UNIT_MODE === 'silent-descendant';
@@ -157,7 +163,7 @@ else {
   await chmod(binary, 0o755);
   process.env.ROOK_BIN = binary;
   process.env.MODEL_API_KEY = 'unit-test-key-must-not-reach-rook';
-  for (const mode of ['pass', 'exit', 'hang', 'silent-descendant', 'missing']) {
+  for (const mode of ['pass', 'exit', 'hang', 'silent-descendant', 'missing', 'unapproved']) {
     process.env.ROOK_UNIT_MODE = mode;
     process.env.ROOK_BIN = mode === 'missing' ? join(dir, 'absent') : binary;
     const started = Date.now();
@@ -166,6 +172,13 @@ else {
     assert.equal(summary.allowed, mode === 'pass', JSON.stringify(summary.problems));
     assert.deepEqual(JSON.parse(await readFile(join(summary.output, 'ci-summary.json'))), summary);
     if (mode === 'missing') { assert.match(summary.problems.join(' '), /Cannot launch Rook/); continue; }
+    assert.deepEqual(JSON.parse(await readFile(join(summary.output, 'approval.json'))).args, ['profile', 'approve', 'demo-normal', '--json']);
+    if (mode === 'unapproved') {
+      assert.equal(summary.cliExitCode, 1);
+      assert.match(summary.problems.join(' '), /could not approve the demo-normal profile/);
+      await assert.rejects(readFile(join(summary.output, 'invocation.json')), { code: 'ENOENT' });
+      continue;
+    }
     const invocation = JSON.parse(await readFile(join(summary.output, 'invocation.json')));
     assert.equal(invocation.ci, 'true');
     assert.equal(invocation.engine, 'fixture');

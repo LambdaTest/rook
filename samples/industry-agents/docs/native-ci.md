@@ -41,8 +41,11 @@ Use any edition name from the [collection index](../README.md). From an edition 
 The runner copies the native inputs to a unique `artifacts/local/rook-ci/<edition>/run-*/workspace`, starts the fixture on a free local port, and executes:
 
 ```text
+rook profile approve demo-normal --json
 rook run --local --yes --json --only SC-101 --profile demo-normal --concurrency 1
 ```
+
+Rook 0.2.0 and later run a profile's hook scripts only once they are approved on the machine, so the runner approves the profile it runs in each new workspace. If the approval is refused, the runner stops before `rook run` and returns nonzero. It approves the checked-in hooks as they are: review changes to them as you would code.
 
 `CI=true` and `--yes` select headless operation; Rook has no `--ci` flag. `--local` writes local native results without publishing the run to the hosted timeline. Rook still requires authentication and uses evaluation credits. The runner returns success only when Rook completes and every selected scenario and criterion passes with evidence. Fail, Unable to Verify, missing results, cancellation and timeouts return nonzero. It stops the application and Rook's process tree when cancelled. Windows uses `taskkill`; automated lifecycle verification covers macOS/Linux.
 
