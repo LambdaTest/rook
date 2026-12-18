@@ -35,7 +35,11 @@ else if (phase === 'open') {
 else if (phase === 'collect') {
   const id = await conversation();
   const data = await request(`/api/sessions/${id}/evidence`);
-  const evidenceFile = resolve(directory, `evidence-${id}.json`);
+  // Rook keeps a named file only from the scenario's own folder, never from hook-state/
+  // (ROOK_STATE_DIR); ROOK_ARTIFACTS_DIR is the folder it gives hooks for files to keep.
+  const keep = process.env.ROOK_ARTIFACTS_DIR || directory;
+  await mkdir(keep, { recursive: true });
+  const evidenceFile = resolve(keep, `evidence-${id}.json`);
   await writeFile(evidenceFile, JSON.stringify(data, null, 2));
   await writeFile(join(directory, 'demo-evidence.json'), JSON.stringify(data, null, 2));
   // Put independently read state into output as well as an artifact. Rook versions differ

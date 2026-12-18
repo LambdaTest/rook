@@ -396,6 +396,9 @@ jobs:
           rook --no-animation project use "$ROOK_PROJECT_ID"
           rook --no-animation agent use "$ROOK_AGENT_ID"
           rook --no-animation profile use "$ROOK_PROFILE"
+          # Rook 0.2.0 runs a profile's hook scripts only once this machine approves them, and
+          # this is a fresh runner: approve the profile that stage 4 wrote and tested.
+          rook --no-animation profile approve "$ROOK_PROFILE"
           rook --no-animation sync --agent "$ROOK_AGENT_ID" --yes
           code=0
           rook --no-animation run --profile "$ROOK_PROFILE" --concurrency "$ROOK_CONCURRENCY" \

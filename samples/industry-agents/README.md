@@ -41,7 +41,7 @@ Each edition includes a checked-in `.testmuai/rook` workspace, portable profiles
 ROOK_ENV=prod npm run rook:ci -- banking-agent-code --project PROJECT_ID
 ```
 
-This starts the application, runs Rook headlessly against SC-101 and gates its fresh evidence. The target uses fixture mode, like the other HTTP samples, so no model API key is required. All eight recorded SC-101 smoke runs passed; a new invocation evaluates the selected edition again. [Environment, project selection, native results and GitHub Actions](docs/native-ci.md).
+This starts the application, approves the selected profile's hook scripts in a fresh copy of the workspace (Rook 0.2.0 and later run only approved hooks), runs Rook headlessly against SC-101 and gates its fresh evidence. The target uses fixture mode, like the other HTTP samples, so no model API key is required. All eight recorded SC-101 smoke runs passed; a new invocation evaluates the selected edition again. [Environment, project selection, native results and GitHub Actions](docs/native-ci.md).
 
 ## Start an application
 

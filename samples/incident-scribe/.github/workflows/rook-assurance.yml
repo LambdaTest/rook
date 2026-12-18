@@ -365,6 +365,15 @@ jobs:
       - name: Check jq
         shell: bash
         run: command -v jq
+      # Rook 0.2.0 runs a profile's hook scripts only once this machine approves them. This
+      # approves the committed profiles and scripts/ as merged: review changes to them as code.
+      - name: Approve the committed profiles' hook scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          rook --no-animation project use "$ROOK_PROJECT_ID"
+          rook --no-animation agent use "$ROOK_AGENT_ID"
+          rook --no-animation profile approve --all
       - name: Run the reviewed suite
         shell: bash
         env:

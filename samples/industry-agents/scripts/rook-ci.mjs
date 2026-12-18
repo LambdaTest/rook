@@ -135,8 +135,16 @@ export async function runNativeCI(selector, options = {}) {
     app = await startServer({ demoId: config.demo.id, engine, port: 0, stateDir: join(output, 'target-state') });
     const env = { ...process.env, CI: 'true', DEMO_BASE_URL: app.url, DEMO_ENGINE: engine, DEMO_VARIANT: variant };
     for (const key of ['MODEL_API_KEY', 'MODEL_BASE_URL', 'MODEL_NAME', 'ROOK_DEMO_SYNC_PROVENANCE']) delete env[key];
+    const rook = process.env.ROOK_BIN ?? 'rook';
+    // Rook 0.2.0 and later run a profile's hook scripts only once this machine approves
+    // them, and each workspace is a fresh copy, so approve the profile this run uses.
+    const approval = await executeRook(rook, ['profile', 'approve', profile, '--json'], { cwd: workspace, env, output, signal: controller.signal });
+    if (approval.code !== 0) {
+      cliExitCode = approval.code;
+      throw new Error(`Rook could not approve the ${profile} profile's hook scripts (exit ${approval.code}); see rook-result.json and rook-stderr.log`);
+    }
     const args = ['run', '--local', '--yes', '--json', '--only', requiredIds.join(','), '--profile', profile, '--concurrency', '1'];
-    const result = await executeRook(process.env.ROOK_BIN ?? 'rook', args, { cwd: workspace, env, output, signal: controller.signal });
+    const result = await executeRook(rook, args, { cwd: workspace, env, output, signal: controller.signal });
     cliExitCode = result.code;
     document = JSON.parse(await readFile(join(output, 'rook-result.json'), 'utf8'));
     const verdicts = [];

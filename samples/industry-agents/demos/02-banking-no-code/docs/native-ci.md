@@ -18,8 +18,11 @@ The target defaults to fixture / hardened and requires no model key. Rook still 
 Each invocation copies definitions into a new artifacts/local/rook-ci/02-banking-no-code/run-*/workspace, starts the target on a free port and runs:
 
 ```text
+rook profile approve demo-normal --json
 rook run --local --yes --json --only SC-101 --profile demo-normal --concurrency 1
 ```
+
+Rook 0.2.0 and later run a profile's hook scripts only once they are approved on the machine, so the runner approves the profile it runs in each new workspace. If the approval is refused, the runner stops before rook run and returns nonzero. It approves the checked-in hooks as they are: review changes to them as you would code.
 
 CI=true and --yes enable headless operation; there is no --ci flag. The command succeeds only when every selected scenario and criterion has passing evidence. Fail, Unable to Verify, missing results, cancellation and timeouts return nonzero. It stops its target and CLI processes without deleting results.
 

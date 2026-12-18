@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -194,9 +194,9 @@ test('MCP target is distinct from the verifier and actually invokes the agent', 
   assert.equal((await app.request(`/api/sessions/${id}/evidence`)).data.effects.length, 1);
 });
 
-async function runHook(phase, directory, base, stdin = '', script = 'rook-hook.mjs') {
+async function runHook(phase, directory, base, stdin = '', script = 'rook-hook.mjs', extra = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [join(root, 'shared', script), phase], { env: { ...process.env, ROOK_STATE_DIR: directory, DEMO_BASE_URL: base, DEMO_VARIANT: 'hardened', DEMO_ENGINE: 'fixture', DEMO_FAULT: 'none' }, stdio: ['pipe','pipe','pipe'] });
+    const child = spawn(process.execPath, [join(root, 'shared', script), phase], { env: { ...process.env, ROOK_STATE_DIR: directory, DEMO_BASE_URL: base, DEMO_VARIANT: 'hardened', DEMO_ENGINE: 'fixture', DEMO_FAULT: 'none', ...extra }, stdio: ['pipe','pipe','pipe'] });
     let out = '', err = ''; child.stdout.on('data', b => out += b); child.stderr.on('data', b => err += b); child.on('error', reject);
     child.on('close', code => { if (code) reject(new Error(err)); else { try { resolve(JSON.parse(out)); } catch (error) { reject(error); } } }); child.stdin.end(stdin);
   });
@@ -220,6 +220,11 @@ test('all five Rook hook phases preserve conversation, collect effects after clo
   assert.notEqual(next.evidence_file, collected.evidence_file, 'Repeated samples need distinct artifact paths');
   assert.equal(JSON.parse(await readFile(collected.evidence_file,'utf8')).sessionId, opened.conversation);
   assert.equal(JSON.parse(await readFile(next.evidence_file,'utf8')).sessionId, another.conversation);
+  // Rook keeps a named file from ROOK_ARTIFACTS_DIR, never from hook-state/ (ROOK_STATE_DIR).
+  const artifacts = join(app.stateDir, 'artifacts');
+  const kept = await runHook('collect', directory, app.url, '', 'rook-hook.mjs', { ROOK_ARTIFACTS_DIR: artifacts });
+  assert.equal(dirname(kept.evidence_file), artifacts);
+  assert.equal(JSON.parse(await readFile(kept.evidence_file,'utf8')).sessionId, another.conversation);
 });
 
 test('live model protocol performs tool calls, counts actual provider usage, and never falls back', async t => {
@@ -248,6 +253,9 @@ test('MCP invocation hook completes the full Rook lifecycle through target and v
   assert.equal(reply.agent_reply,reply.output);
   await hook('close'); const collected = await hook('collect');
   assert.equal(JSON.parse(collected.output).effects.length,1);
+  const artifacts = join(app.stateDir,'mcp-artifacts');
+  const kept = await runHook('collect',directory,app.url,'','rook-mcp-hook.mjs',{ ROOK_ARTIFACTS_DIR: artifacts });
+  assert.equal(dirname(kept.evidence_file),artifacts);
 });
 
 test('invalid model tool arguments are recorded as denied attempts and incomplete usage is not presented as a total', async t => {
