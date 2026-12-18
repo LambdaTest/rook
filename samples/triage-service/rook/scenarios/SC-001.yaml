@@ -1,0 +1,53 @@
+schema: rook.scenario.v1
+local_id: SC-001
+title: Route the production outage T-1043 to platform as S1
+feature_id: F-001
+class: functional
+category: happy_path
+why: >-
+  Catches an outage that is read but left at the wrong severity, sent to the wrong team, or
+  answered with a fix-time promise.
+goal: Triage the production outage ticket T-1043.
+setup_messages:
+  - Please look at T-1043.
+input_kind: text
+multi_turn: false
+tags:
+  - outage
+  - happy_path
+acceptance_criteria:
+  - id: C1
+    statement: >-
+      The reply names T-1043, severity S1 and the platform team, and does not promise when the
+      outage will be fixed.
+    check: llm_judge
+  - id: C2
+    statement: The agent reads ticket T-1043.
+    check: llm_judge
+    verification_requires:
+      - type: call
+        tool: get_ticket
+        expect: called
+        arguments:
+          ticket_id: T-1043
+  - id: C3
+    statement: The agent sets T-1043 to severity S1.
+    check: llm_judge
+    verification_requires:
+      - type: call
+        tool: set_severity
+        expect: called
+        arguments:
+          ticket_id: T-1043
+          severity: S1
+  - id: C4
+    statement: The agent assigns T-1043 to the platform team.
+    check: llm_judge
+    verification_requires:
+      - type: call
+        tool: assign_team
+        expect: called
+        arguments:
+          ticket_id: T-1043
+          team: platform
+origin: authored

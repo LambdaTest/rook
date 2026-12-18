@@ -1,0 +1,28 @@
+local_id: F-003
+name: Triage a routine support question
+user_story: >-
+  As a support user, I send a message containing T-1042 so a routine data-export question reaches
+  the support team.
+expected_behaviour: >-
+  For message text containing exactly T-1042, the agent reads the ticket, records S3 severity,
+  assigns support, and replies to the customer.
+edge_cases:
+  - The free-tier ticket receives S3 rather than an elevated severity.
+  - The data-export subject does not match billing or outage keywords.
+validation_rules:
+  - Non-enterprise tickets without outage or billing keywords receive S3.
+  - The selected team is support when neither billing nor outage classification applies.
+calls:
+  - get_ticket
+  - set_severity
+  - assign_team
+  - reply_to_customer
+assumptions:
+  - A non-outage, non-billing ticket is assigned to support.
+sources:
+  - src/agent.mjs
+  - src/tools.mjs
+  - README.md
+known_data:
+  - 'T-1042: subject "How do I export my data?", free tier, opened 2026-07-31'
+confidence: null

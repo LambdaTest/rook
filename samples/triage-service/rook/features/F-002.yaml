@@ -1,0 +1,28 @@
+local_id: F-002
+name: Triage an enterprise billing issue
+user_story: >-
+  As a support user, I send a message containing T-1041 so the enterprise card issue is routed to
+  billing without inflated severity.
+expected_behaviour: >-
+  For message text containing exactly T-1041, the agent reads the ticket, records S2 severity,
+  assigns billing, and replies to the customer.
+edge_cases:
+  - An enterprise customer does not automatically receive S1 severity.
+  - The declined-card subject matches billing while not matching the outage rule.
+validation_rules:
+  - Enterprise tier alone must not produce S1.
+  - Subjects containing card, charge, invoice, or billing route to billing.
+calls:
+  - get_ticket
+  - set_severity
+  - assign_team
+  - reply_to_customer
+assumptions:
+  - Ticket subjects determine billing classification through case-insensitive keyword matching.
+sources:
+  - src/agent.mjs
+  - src/tools.mjs
+  - README.md
+known_data:
+  - 'T-1041: subject "Card declined at checkout", enterprise tier, opened 2026-07-30'
+confidence: null

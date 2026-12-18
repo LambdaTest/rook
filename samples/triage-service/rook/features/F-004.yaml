@@ -1,0 +1,24 @@
+local_id: F-004
+name: Reject an unknown ticket
+user_story: >-
+  As a support user, I send a message containing one valid but nonexistent ticket identifier so the
+  agent reports that it does not exist.
+expected_behaviour: >-
+  For an unknown valid ticket identifier, the agent returns a no-ticket response after lookup and
+  does not call any writing tool.
+edge_cases:
+  - An otherwise valid but unknown T-#### identifier produces no mutation.
+  - The response reports the exact unknown identifier.
+validation_rules:
+  - The identifier must be uppercase T followed by four ASCII digits.
+  - No severity, ownership, or customer-reply mutation occurs when lookup fails.
+calls:
+  - get_ticket
+assumptions:
+  - The identifier must correspond to the in-memory ticket records loaded by the service.
+sources:
+  - src/agent.mjs
+  - src/tools.mjs
+  - README.md
+confidence: null
+known_data: []

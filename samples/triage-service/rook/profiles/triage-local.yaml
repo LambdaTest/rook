@@ -1,0 +1,9 @@
+id: triage-local
+name: triage-local
+hooks:
+  execute: scripts/triage-execute.mjs
+capabilities:
+  multi_turn: false
+  calls: true
+  usage: false
+concurrency: 1
