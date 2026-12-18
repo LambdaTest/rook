@@ -208,11 +208,12 @@ Three ways to invoke the agent under test: an **HTTP** endpoint, a **command** (
 
 ## In CI
 
-Every step has a headless form. Export `LT_USERNAME` and `LT_ACCESS_KEY` (your username and access key) from CI secrets and `rook` signs in with them; no `rook login` step is needed. Headless commands need tool grants up front, so pass `--yes` once you have reviewed what the agent under test can do (see [A note on safety](#a-note-on-safety)). Without a terminal, `rook generate` also needs `--total N`, the most scenarios it may write (since 0.1.30); without it, it exits `2` before spending anything.
+Every step has a headless form. Export `LT_USERNAME` and `LT_ACCESS_KEY` (your username and access key) from CI secrets and `rook` signs in with them; no `rook login` step is needed. Headless commands need tool grants up front, so pass `--yes` once you have reviewed what the agent under test can do (see [A note on safety](#a-note-on-safety)). Without a terminal, `rook generate` also needs `--total N`, the most scenarios it may write (since 0.1.30); without it, it exits `2` before spending anything. Since 0.2.0, rook runs a profile's hook scripts only once they are approved on that machine, and a fresh runner has approved none: add `rook profile approve --all` after checkout and before `rook run`, or the run refuses and exits `1`.
 
 ```bash
 rook project use "$ROOK_PROJECT_ID"
 rook agent use "$ROOK_AGENT_ID"
+rook profile approve --all
 rook explore . --yes
 rook generate --yes --total 10
 rook sync --yes
