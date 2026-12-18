@@ -191,7 +191,7 @@ before the trial, logout goes back to it. After a claim and `rook login`, run
 | 428 | No challenge or nonce was sent | Start again at step 1 |
 | 403 | The challenge is invalid, expired or used, or the nonce is wrong | Get a new challenge and solve it again |
 | 422 | A field is missing or too long | Fix the field and retry once |
-| 429 | This computer already started a trial today (UTC), or today's trials are used up | Don't retry. Tell the person. They can sign in with an account |
+| 429 | This computer has already had its trial, or today's trials are used up | Don't retry. Tell the person. They can sign in with an account |
 | 503 | Trials are switched off | Tell the person and stop |
 | Network error or 5xx | | Wait a few minutes and retry once. Then tell the person and stop. Don't try other hosts |
 
