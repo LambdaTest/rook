@@ -1,3 +1,45 @@
+## [0.2.0] - 2026-12-18
+
+Update every machine and CI job that runs rook. Rook's service now accepts only 0.2.0 or newer. A machine or
+CI job that runs hooks also needs one new step: `rook profile approve`. An agent with no account can now try
+rook for a limited time.
+
+### Behavior changes
+- [minimum-version] Rook's service refuses a CLI older than 0.2.0 with ``rook <version> is no longer supported — 0.2.0 or newer is required. Run `rook update`.`` and a link to this release. Update with `rook update`, `npm install -g @testmuai/rook@latest` or `brew upgrade rook`. Coming from a version below 0.1.30, also run `rook migrate` once in each project. A CI job pinned to an older version stops until the pin is raised.
+- [hook-approval] A profile's hook settings, and every file in the agent's `scripts/` folder, must be approved on each machine before rook runs them: `rook profile approve <id>`, or `rook profile approve --all`. Approvals are kept in `$ROOK_HOME/settings.json`, not in the repository. Until a profile is approved, and again after any change to its hooks or scripts, `rook run`, `rook profile test` and `rook profile fix` refuse and exit `1`: `<profile>: its hook scripts are not approved on this machine — read its profile, then run: rook profile approve <profile>`, or, after a change, which files are new, changed or removed. `rook profile add` stops on a `scripts/` file that is not approved. A hook script outside the repository never runs. `rook profile show` says whether the profile is approved. **In CI, add `rook profile approve --all` after checkout.** Judging saved answers with `rook run --run <id> --phases judge` runs no hook and needs no approval.
+- [private-links] Before rook keeps a link from the hook's `collect` reply as evidence, it checks where the link leads. At a terminal, a link to localhost or a private network asks first; yes allows that address for the rest of the run. With `--yes`, or with nobody to ask (CI), such a link is skipped unless a `fetch_url` or `download` rule names it, such as `--allow 'fetch_url(http://localhost:8080/*)'`. A check that needed the link can then end Unable to Verify. The cloud metadata address, a redirect to localhost, a redirect from https to http and a chain of more than 5 redirects are always skipped.
+- [agent-5xx] A failed execute hook may print `{"http_status": N}` as the last line of its stdout. The hook template does this, and `rook profile add` asks for it. When the agent answered with a 5xx, the scenario is Unable to Verify, with `execution_state: agent_server_error`. It is not a timeout, and it no longer counts toward stopping the run after 3 scenarios that never reached the agent. 502–504, 520–526 and 599 still mean the agent was not reached. So a run against an agent that answers with errors can now finish and exit `0`, where it used to halt and exit `1`. Check the Unable to Verify count in CI.
+- [broken-scenario-file] `rook run`, `rook generate`, `rook sync` and `rook scenarios` stop on a scenario `*.yaml` file that is not valid YAML, is empty, holds a list or a single value, or cannot be opened. They name the file and the line instead of skipping it. `rook migrate` lists such files to fix by hand and exits `1`; before, it exited `0`.
+- [evidence-folder] A file path in a hook's reply is kept as evidence only when the file is inside the scenario's own folder, after links are resolved. Other paths show as missed. A file in `hook-state/` or in rook's own records is never kept. Hooks get `ROOK_ARTIFACTS_DIR`, a folder for files they want kept. A file over 8 MB, or past 32 MB for one scenario, stays on your machine and is not uploaded.
+- [judging] The judge no longer takes the agent's reply alone as proof that a call was made or something was changed. When the execute hook reports a `result` for each call, the judge is shown what each call returned. Some verdicts that passed on the reply alone can now be Unable to Verify, and a judge call can use more credits. This applies to every CLI version from the day the service updates.
+- [generate-values] `rook generate` asks a writer once more, then drops (`invented_value`), a functional scenario whose call proof needs an argument value the agent's material never gives. That is a value outside the tool's allowed values, or, when the tool lists none, one found in none of the sources. In a multi-turn generated functional scenario, the simulated user now gets the setup messages.
+
+### Added
+- `rook profile approve <id>` and `rook profile approve --all`. See [hook-approval].
+- A no-account trial for agents. `rook --free-onboarding` prints the steps to start one, as JSON when there is no terminal. `rook login --token <token>` or `rook login --token-stdin` signs in with the trial's token and keeps any account sign-in on the machine as it was. `rook whoami`, `rook auth status`, `rook explore`, `rook generate`, `rook run` and the TUI show when the trial ends. A trial keeps its work on the machine: `rook sync` is refused with `upgrade_plan`. When the trial ends or is claimed, a run stops at the next scenario, and commands that need it exit `3`. After a trial's first verdict, rook offers once to keep the work.
+- `rook migrate --recheck` asks generate's checker about each converted scenario before writing it. A scenario it rejects is written excluded, with the reason. It uses credits; plain `rook migrate` is still free and offline.
+- Result pages, in the web app and in `rook ui --local`:
+  - an **Agent interaction** tab shows each turn with its tool calls;
+  - each criterion shows the file, lines and quote the judge cited, and **Open record** opens the file at those lines;
+  - a `called` check shows a table of argument, expected and recorded values;
+  - one **View evidence** entry replaces the evidence rows.
+- When the execute hook reports calls, the scenario uploads a redacted `evidence/hooks.json` with the run.
+
+### Changed
+- `rook migrate` names each scenario that generate had held back as "will not run", with the reason: in the preview, after writing, and as `held_reason` in `--json`. An old `mcp_probe` criterion becomes a plain judged criterion. An old `regex` or `json_path` criterion converted to a judged one no longer ends in "Rule: the reply …"; migrate names the dropped pattern instead. A v1 file that already ends a criterion that way is listed as `unrule`, and migrate cuts the sentence on a yes, with a backup. `rook scenarios list` flags such files.
+- **If you ran `rook migrate` on 0.1.30 or 0.1.31:** that version turned scenarios that generate had held back into runnable ones without checking them, and made MCP probe criteria end Unable to Verify. To migrate them again with the fix:
+  1. Copy the files from each agent's `scenarios/.migrate-backup/<time>/scenarios/` back into `scenarios/`. This replaces any edits you made to those files since migrating.
+  2. If that backup folder has a `coverage-gaps.yaml`, copy it back beside `scenarios/`.
+  3. Run `rook migrate --recheck`, which uses credits.
+- `rook run --run <id> --phases judge` checks each scenario against the hooks its evidence was recorded under, not the profile as it is today, and no longer needs a prepare phase. When it refuses, it prints a rerun command for each group of scenarios, ready to paste, and says when that command runs the agent again.
+- A run that ends with failing scenarios (exit `2`) no longer prints the `Diagnostic ID … Log …` footer. The footer is kept for errors.
+
+### Fixed
+- `rook run --resume <id>` of a run started with `--local` stays local, with or without `--local`. When the flag was not typed, rook says the run stays local.
+
+### Known limits
+- A verdict whose files 0.1.30 stored and then failed to send can still stay owed: `rook runs sync` keeps asking you to retry it. The run and its verdict are intact on your machine.
+
 ## [0.1.31] - 2026-12-14
 
 This version fixes the three known limits listed under 0.1.30. One of them changes exit codes: a run

@@ -15,6 +15,12 @@ rook's operational events and error messages from its first run, after a
 one-time notice on stderr; set `ROOK_TELEMETRY=off` in the job environment
 before the first `rook` command to keep them on the runner.
 
+Since 0.2.0, rook runs a profile's hook scripts only once they are approved on
+that machine, and a fresh runner has approved none. After checkout and
+`rook agent use`, run `rook profile approve --all` before `rook run`; without it
+the run refuses and exits `1`. It approves the agent's profiles and `scripts/`
+files as committed, so review changes to them as you would code.
+
 The recipe syncs scenarios and the profile before running. Commit scenario files
 in the `rook.scenario.v1` format: since 0.1.30 rook refuses older files until
 `rook migrate` has converted them. For a local result,
