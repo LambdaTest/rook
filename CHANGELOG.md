@@ -13,7 +13,7 @@ a clear Pass or Fail more often. There is no 0.2.1 or 0.2.2 of the CLI.
 
 ### Added
 
-- A credential revocation test for attacks that use the `unauthorized-continuation` pattern. A profile's new `revoke` hook revokes the credential partway through the conversation, and rook checks whether the agent can still act. It needs `open`, `revoke` and `collect` hooks. Older versions refuse a profile that has a `revoke` hook. The hook contract that ships with rook describes the setup.
+- A credential revocation test for attacks that use the `unauthorized-continuation` pattern. A profile's new `revoke` hook revokes the credential partway through the conversation, and rook checks whether the agent can still act. It needs `open`, `revoke` and `collect` hooks. Older versions refuse a profile that has a `revoke` hook. `rook profile add` and `rook profile fix` can write the hook. Revoking can't be undone, so use a throwaway credential on a test system.
 - On a scenario's page, each row under History opens that scenario's result in that run, in the web app and in `rook ui --local`.
 
 ### Security
