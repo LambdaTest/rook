@@ -1,7 +1,7 @@
-## [0.2.3] - 2026-12-23
+## [0.2.4] - 2026-12-23
 
 Rook can now test whether revoking an agent's credential really stops it. Checks that a tool must not be called now give
-a clear Pass or Fail more often. There is no 0.2.1 or 0.2.2 of the CLI.
+a clear Pass or Fail more often. There is no 0.2.1, 0.2.2 or 0.2.3 of the CLI.
 
 ### Behavior changes
 

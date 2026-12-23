@@ -90,7 +90,7 @@ on this machine. For links that the `collect` hook returns, see
 
 ## Access revocation
 
-Since 0.2.3 a profile can have a `revoke` hook, so rook can test whether
+Since 0.2.4 a profile can have a `revoke` hook, so rook can test whether
 revoking an agent's credential stops it. Rook runs the setup turns, calls
 `revoke` once, sends the next turn, and reads the calls made after it.
 
@@ -106,11 +106,11 @@ revoking an agent's credential stops it. Rook runs the setup turns, calls
   when nobody can answer.
 - If the target needs time to enforce a revocation, set `settle_seconds` on the
   hook.
-- Versions before 0.2.3 refuse a profile that has a `revoke` hook, so every
-  machine and CI job that uses the profile needs 0.2.3 first.
+- Versions before 0.2.4 refuse a profile that has a `revoke` hook, so every
+  machine and CI job that uses the profile needs 0.2.4 first.
 
 Rook replaces the credential ids that hooks report, 8 characters or longer, in
-the text files it uploads (0.2.3). Files on this machine keep them.
+the text files it uploads (0.2.4). Files on this machine keep them.
 
 ## Resets and concurrency
 

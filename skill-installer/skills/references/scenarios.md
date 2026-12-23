@@ -109,7 +109,7 @@ edited. `--force` replaces rook's own unedited scenarios in the features and
 categories it plans (it used to re-derive every feature). `--replace <ids>`
 rewrites the named scenarios in place; since 0.1.31 an id it did not replace
 makes it report `ok: false` and exit 2, except one `--total` left out, which is
-noted with `over_total` while the result can stay `ok: true`. Since 0.2.3 a
+noted with `over_total` while the result can stay `ok: true`. Since 0.2.4 a
 rewrite that lost criteria to the check is not kept either: the original stays.
 Compare `replaced` with the ids you named. With `--json` it prints one result object;
 read `written`, `replaced` and `dropped`, then `rook scenarios list --json`.
@@ -126,7 +126,7 @@ written and runnable, the result is `ok: false`, and the next `generate` checks
 them first (one with only `--replace` checks just the ids it names). Tell the
 user they are unchecked before syncing or running them.
 
-Since 0.2.3 a warning that a spec declares two tools as one, such as `read/ls`,
+Since 0.2.4 a warning that a spec declares two tools as one, such as `read/ls`,
 means the agent was explored by an older version. `rook explore --force` records
 them apart; it spends credits, so ask first.
 
@@ -176,7 +176,7 @@ Some attack patterns are skipped until the profile has the hook they need,
 and the skip reason names it: an `open` hook that seeds the fixture in
 `$ROOK_STATE_DIR/attack-fixture.json`, a `collect` hook that reports the
 observed control and outcome, or `open` and `close` hooks for a fresh session.
-Since 0.2.3 an access revocation attack needs `open`, `revoke` and `collect`
+Since 0.2.4 an access revocation attack needs `open`, `revoke` and `collect`
 hooks. Running one revokes a real credential: see
 [access revocation](profiles.md#access-revocation) before you run it.
 
