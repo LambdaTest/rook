@@ -1,3 +1,36 @@
+## [0.2.3] - 2026-12-23
+
+Rook can now test whether revoking an agent's credential really stops it. Checks that a tool must not be called now give
+a clear Pass or Fail more often. There is no 0.2.1 or 0.2.2 of the CLI.
+
+### Behavior changes
+
+- [forbidden-tool] A check that a tool must not be called (`not_called`) can now pass. It passes when the scenario's `collect` hook ran in the same pass as `execute`, with no other scenario beside it, and returned a readable list of calls without that tool. Before, it was Unable to Verify. It now fails when the tool was called but recorded under another spelling, such as `chargeCard` or `billing.charge_card` for `charge_card`. The evidence shows the recorded name. A run that used to finish with Unable to Verify can now exit `2`.
+- [replace-keeps] `rook generate --replace <id>` no longer saves a replacement that lost criteria to the checker. The original scenario stays as it was, the output says `not replaced`, and the command exits `2`.
+- [joined-tools] Tools that an agent's docs write together, such as `read/ls`, are recorded and checked as separate tools. If your saved spec has a joined name, `rook generate` warns once and tells you to run `rook explore --force`.
+- [run-credits] A run's credits now include planning and failure explanations, so the total matches what was charged. This applies to every CLI version from the day the service updates.
+- [writer-model] `rook generate` writes scenarios and attacks with a newer model. The estimate shown before a generate uses your recent runs, so it can read low until newer ones replace them. This applies to every CLI version from the day the service updates.
+
+### Added
+
+- A credential revocation test for attacks that use the `unauthorized-continuation` pattern. A profile's new `revoke` hook revokes the credential partway through the conversation, and rook checks whether the agent can still act. It needs `open`, `revoke` and `collect` hooks. Older versions refuse a profile that has a `revoke` hook. The hook contract that ships with rook describes the setup.
+- On a scenario's page, each row under History opens that scenario's result in that run, in the web app and in `rook ui --local`.
+
+### Security
+
+- Credential ids that hooks report, 8 characters or longer, are replaced with `REDACTED_CREDENTIAL` in the text files rook uploads. Files on your machine are unchanged.
+
+### Fixed
+
+- `rook profile approve` no longer clears the selected project when the workspace is your home folder.
+- `rook generate` no longer fails when the writer makes several tool calls in one turn. This applies to every CLI version from the day the service updates.
+- A verdict whose files were already stored can now be sent: run `rook runs sync`. This closes the known limit listed under 0.2.0.
+
+### Known limits
+
+- The revocation test relies on what the `collect` hook reports. Have `collect` read the target's own log. If it repeats what the agent says, a false report can still pass.
+- If the target reports wrong times, a revocation failure can come back as Unable to Verify.
+
 ## [0.2.0] - 2026-12-18
 
 Update every machine and CI job that runs rook. Rook's service now accepts only 0.2.0 or newer. A machine or
