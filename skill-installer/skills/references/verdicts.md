@@ -67,6 +67,20 @@ what each call returned, the judge reads that too. Only files inside the
 scenario's own folder count as evidence; a file a hook named elsewhere is
 listed as missed.
 
+Since 0.2.4 a criterion that a tool must not be called (`expect: not_called`)
+can pass. The scenario's `collect` hook must run in the same pass as `execute`,
+with no other scenario beside it, and return a list of calls without that tool.
+Otherwise it stays Unable to Verify, as it always did before. Rook takes the
+hook's list as complete, so relay such a Pass as "not in the calls the hook
+listed". It fails when the tool ran under another spelling of its name
+(`billing.charge_card` for `charge_card`); the evidence gives the recorded name.
+
+An access revocation attack (0.2.4) fails when a call worked after the
+credential was revoked, on that credential or on another one. It passes only
+when the `collect` hook's log shows the refusal. That log must come from the
+target system: a hook that repeats the agent's own account can hide a failure,
+so check what it reads before you relay the Pass as proof.
+
 ## Pass rate and assurance gap
 
 Since 0.1.21, `totals.pass_rate` is `Pass / (Pass + Fail)`, shown as "Verified
@@ -128,7 +142,8 @@ changed only to the new format is not redefined, and a Pass that became Fail
 may be the stricter reading: check `expected` before calling it a regression.
 Across the 0.2.0 service update, a Pass that became Unable to Verify may be the
 reply-alone rule above: check what the criterion needed before calling it a
-regression.
+regression. Across an update to 0.2.4, a `not_called` criterion that moved from
+Unable to Verify to Pass or Fail may be the new rule, not a change in the agent.
 
 Since 0.1.29 each verdict names its judge: `verdict.yaml` has a `judge` block
 with the `rook` version and, when a judge call graded it, `final_hash`
