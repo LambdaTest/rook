@@ -205,4 +205,4 @@ before the trial, logout goes back to it. After a claim and `rook login`, run
 | `No project … in this folder` (from `rook:seed`) | `rook project create triage-demo`, then seed again |
 | `rook:seed` refuses to overwrite an agent | `npm run rook:seed -- --force`, or use a new project |
 | `Not available on your Agent Assurance plan` (`upgrade_plan`) | Expected for cloud steps on a trial. Skip the step |
-| `run` exits 4 and the verdict says `A call needed about N credits to start` | The trial's credits are spent. A trial can't buy credits. Report the verdicts you have |
+| `run` exits 4 and the verdict says `A call needed about N credits to start` | The trial's credits are spent. A trial can't buy credits: the person claims it, or signs in with their account. Report the verdicts you have |

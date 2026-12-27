@@ -1,3 +1,52 @@
+## [0.3.0] - 2026-12-29
+
+Rook can now check an agent project's files for security problems without running the agent: `rook scan`. It can then
+write attacks that test what it found.
+
+### Behavior changes
+
+- [cancelled-call] Cancelling while the model is answering is now charged for the work already done. Before, it was free. If nothing had come back yet, it still costs nothing. This applies to every CLI version from the day the service updates.
+- [explore-credits] `rook explore` stops with exit `4` when credits run out before it has read an agent's features. Before, it saved that agent with 0 features, exited `0` and skipped it the next time. Agents finished earlier are kept, and the next `rook explore` picks up the rest. When only one agent's features can't be read, explore says so, goes on, and tries that agent again next time.
+- [step-order] For an agent that refuses a later step until the earlier ones are done, `rook generate` writes a scenario that goes through the earlier steps first. Before, it could ask for the last step at once, and an agent that kept its own rule failed. This applies to every CLI version from the day the service updates.
+- [revocation-times] In a credential revocation test, a target that reports wrong times can no longer hide a key that still works. When its times contradict the order of the turns, the order of the turns decides, so some runs that ended Unable to Verify now fail and exit `2`. A call made before the revoke and reported one turn late is Unable to Verify when both hooks show that the key was refused afterwards.
+- [prepare-hook] The `prepare` hook now also runs before the check that a profile works. It can run twice in one `rook run`, so it must be safe to repeat.
+- [later-credits] A run's credits now include explanations asked for later with `rook report --rca`, except for a `--local` run. Runs from before this release keep their old total.
+
+### Added
+
+- `rook scan [path]` reads agent settings, MCP server definitions, hooks, skills, instruction files and agent code, and lists security problems. It runs none of the scanned code, starts no MCP server, calls no model and uses no credits. It needs a sign-in, also with `--offline`, and a selected project.
+  - It looks for unsafe permissions and hooks, unpinned or risky packages, harmful commands and hidden text in skills and instructions, keys left in files, and tools that act without approval, among others. `rook scan --list-rules` lists every rule.
+  - `--fail-on high` makes it a build check. Only findings that are facts can fail a build. Findings from patterns are listed.
+  - `--diff origin/main...HEAD` limits the findings to changed files. `--format sarif --out scan.sarif` writes a report for code scanning tools.
+  - It contacts no package service unless you pass `--lookups`, and never names a package from your private registry.
+  - Exit codes: `0` nothing blocks, `1` a finding meets `--fail-on`, `2` the scan could not finish, `3` a check the gate needs did not run, `4` not signed in, `5` nothing to scan.
+- `rook generate --from-scan` writes one attack for each finding that a run can test. It needs no `--total`. After `rook run`, `rook report` shows each finding as Confirmed, Not reproduced, Unable to verify, Suspected or Not testable.
+- A **Security** page with the scans and their findings, in the web app and in `rook ui --local`. `rook sync` sends saved scans to the web app, with keys masked and without the folder's path on your machine.
+- The web app shows a strip above every page when credits are low or used up.
+- `rook --free-onboarding` now also explains how an agent can buy a plan during the trial, if the person asks for one. Rook never buys anything itself.
+
+### Changed
+
+- A trial that runs out of credits is told to claim it or to sign in, not to add credits, and no billing page opens.
+- When a check needs an MCP server that rook cannot reach, the reason names the step that fixes it, such as `rook mcp approve <server>` or `rook mcp enable <server>`.
+- A plan and a report show one line, with a count, for each hook that a profile is missing.
+
+### Fixed
+
+- `rook profile test`, and the first check in `rook run`, run the `prepare` hook first. Before, an agent that needs a sign-in could fail the check, and multi-turn scenarios were left out of the run.
+- `rook profile` and `rook profile show` read the variables saved with `rook env set`.
+- When the agent crashes, the verdict gives the agent's own error, not advice about hooks.
+- While writing a profile, rook saves its scripts where the profile reads them. A missing script is reported as missing.
+
+### Known limits
+
+- A finding is a suspicion from reading files. It is not proof that an attack works on the running agent.
+- A finding that fits none of the agent's features, such as one in a settings file, can get an attack written for a different feature. Its Confirmed or Not reproduced status is then about that attack, not the finding. Compare the scenario with the finding before you rely on the status.
+- A harmful command in an instruction file is found inside a code block, but not when it stands as plain text.
+- Tool code is checked less thoroughly in TypeScript and JavaScript than in Python.
+- After a scan of only one folder, a finding can, in rare cases, show as resolved while the problem is still there. Scan the whole project before you rely on it.
+- Read the lines that start with "Not checked" before you rely on a scan that passed.
+
 ## [0.2.4] - 2026-12-23
 
 Rook can now test whether revoking an agent's credential really stops it. Checks that a tool must not be called now give
