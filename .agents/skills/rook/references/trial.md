@@ -182,6 +182,59 @@ From the end, rook refuses before it sends any request.
 before the trial, logout goes back to it. After a claim and `rook login`, run
 `rook project create` or `rook project use` for further work.
 
+## 7. Buy a plan, only if the person asks
+
+You can buy an Agent Assurance plan for the person through the trial's MCP
+server. This spends real money every month or year. Never suggest it as a way
+around a limit, and never buy without a clear yes to the plan and its price.
+
+1. Connect to `mcp_url` from `rook-trial/trial.json`, with the token in
+   `rook-trial/token` as the bearer token. Don't print it.
+2. Call `subscribe_plan {}` and offer only the Agent Assurance plans it lists.
+   If there are none, or the call is refused, say that a plan can't be bought
+   here and show the claim link.
+3. Call `subscribe_plan {price_id}`. It returns the price and the approval to
+   ask for. Nothing is charged yet.
+4. In one message, tell the person:
+   - the plan, its price, how often it renews, and that tax may be added;
+   - that trying to pay ends the trial, even if the payment then fails. The
+     trial becomes their email's account, or moves into the account that email
+     already has, and the claim link stops working.
+
+   Ask for their own email address, and for a recurring `shared_payment_token`
+   from their payment wallet for that `network_id`, interval and limit. Never
+   approve it yourself.
+5. Before the trial ends, call
+   `subscribe_plan {price_id, shared_payment_token, amount, currency, email}`,
+   with `amount_minor` and `currency` from the quote, not the approval's limit.
+   The plan is bought only when the answer gives `status` `active` for the plan
+   you just asked for. If it says the account already has a plan, check
+   `plan_status`: that may be your own earlier payment.
+6. When the answer says the trial session has ended, the person runs
+   `rook login` with that email's account. If the trial became a new account,
+   they first set a password with "Forgot password", or sign in with Google.
+   `rook plan` shows the plan and its credits.
+
+If something goes wrong:
+
+- **The email is refused:** nothing was charged and the trial still works. Ask
+  for another address, or show the claim link. An email with no account yet is
+  refused when its company uses single sign-on: the person signs up there.
+- **`BILLING_DETAILS_REQUIRED`:** nothing was charged, but the trial has ended.
+  Connect to the MCP server again, signed in as the person. Ask for their
+  billing name, email and address, and call `set_billing_details`. Then get a
+  new quote and a new approval: the old approval can't be used again. Never
+  invent details.
+- **Any other error, or no answer:** check `plan_status` before anything else,
+  signed in as the person if the trial has ended. Don't pay again while it
+  shows the payment as `processing`.
+- **Their wallet can't approve it:** they can buy on the
+  [pricing page](https://www.testmuai.com/pricing/?product=agent-assurance).
+
+More credits need a paid plan first. Then, signed in as the person,
+`buy_credits {quantity}` gives the price and works the same way, with a one-time
+token. Never print, log or commit a `shared_payment_token`.
+
 ## Errors
 
 ### The trial service
@@ -205,4 +258,4 @@ before the trial, logout goes back to it. After a claim and `rook login`, run
 | `No project … in this folder` (from `rook:seed`) | `rook project create triage-demo`, then seed again |
 | `rook:seed` refuses to overwrite an agent | `npm run rook:seed -- --force`, or use a new project |
 | `Not available on your Agent Assurance plan` (`upgrade_plan`) | Expected for cloud steps on a trial. Skip the step |
-| `run` exits 4 and the verdict says `A call needed about N credits to start` | The trial's credits are spent. A trial can't buy credits: the person claims it, or signs in with their account. Report the verdicts you have |
+| `run` exits 4 and the verdict says `A call needed about N credits to start` | The trial's credits are spent. Report the verdicts you have. To go on, the person claims the trial (section 3) or signs in with their account. A trial can't buy credits alone; a plan is section 7, only if the person asks |
