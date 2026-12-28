@@ -1,4 +1,4 @@
-## [0.3.0] - 2026-12-29
+## [0.3.0] - 2026-12-28
 
 Rook can now check an agent project's files for security problems without running the agent: `rook scan`. It can then
 write attacks that test what it found.
