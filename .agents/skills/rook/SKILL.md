@@ -2,7 +2,7 @@
 name: rook
 license: Apache-2.0
 compatibility: Live testing requires Rook CLI 0.2.0 or newer, network access and a TestMu AI account or a free trial; CI examples require bash and jq.
-description: Use rook to test, evaluate, red-team or regression-check an AI agent the user owns, or to interpret saved Rook results. Does not apply to ordinary unit tests, browser automation or web UI checks without an AI agent under test.
+description: Use rook to test, evaluate, red-team or regression-check an AI agent the user owns, to scan its files for security problems, or to interpret saved Rook results. Does not apply to ordinary unit tests, browser automation or web UI checks without an AI agent under test.
 ---
 
 # Test agents with Rook
@@ -73,12 +73,13 @@ Use the next command needed by the current state:
 | Select a project | `rook project use <id>` or `rook project create <name>` |
 | Discover agents | `rook explore . --json` |
 | Select an agent | `rook agent use <id>` |
-| Generate scenarios | `rook generate --total <n> --json`; without a terminal `--total` is required (0.1.30+) |
+| Generate scenarios | `rook generate --total <n> --json`; without a terminal `--total` is required (0.1.30+), except with `--from-scan`, which spends without it |
 | Convert old scenario files | `rook migrate --json` previews for free; the user runs `rook migrate` in their own terminal to convert. `--recheck` asks generate's checker first and spends credits |
 | Create/test a profile | `rook profile add <name> --from <file>` or `--command '<argv>'`; then `rook profile test --goal "<reply-only goal>"` |
 | Approve hook scripts | `rook profile approve <id>` once you have read the files the refusal or `rook profile show <id>` lists, and with the person's yes. Once per machine, and again after the profile or its `scripts/` change |
 | Run | `rook sync` before `rook run --json`, or `rook run --local --json` for a local result |
 | Read results | `rook report <run-id> --json` |
+| Check the project's files for security problems | `rook scan . --json` (0.3.0+): runs nothing and uses no credits. See [scan](references/scan.md) |
 
 Choose the profile's transport and command from the target's source or the
 user's invocation details; ask when unknown. See [profiles](references/profiles.md).
@@ -173,6 +174,7 @@ own reading of the agent reply.
 
 - [CI](references/ci.md): complete pipeline and verdict gating.
 - [MCP](references/mcp.md): server discovery, approval and configuration.
+- [Scan](references/scan.md): checking the project's files, reading findings, and testing them with attacks.
 - [Troubleshooting](references/troubleshooting.md): setup failures and version-specific verification limitations.
 - [Free trial](references/trial.md): no account: when to ask, starting a trial, signing in, the claim link, a sample run that fits, the trial's end and errors.
 - [Headless contracts](references/headless-contract.md): JSON shapes and saved-file locations.

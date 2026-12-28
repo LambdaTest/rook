@@ -191,6 +191,7 @@ You do not have to run the commands in order. Ask for a later step and `rook` pl
 | `/explore`                     | read the codebase — find agents and what they do                             |
 | `/agent`                       | list agents, switch the active one                                           |
 | `/generate`                    | write scenarios for the active agent; headless needs `--total N`             |
+| `/scan`                        | read the project's files for security problems; runs nothing, uses no credits |
 | `/profile`                     | how to invoke it — `add <name>` (paste a curl), `use`, `test`, `fix`, `show` |
 | `/sync`                        | record the project upstream — every agent, as one write                      |
 | `/run`                         | execute scenarios against the live agent and explain failures; `--no-rca` skips that |
@@ -206,9 +207,35 @@ You do not have to run the commands in order. Ask for a later step and `rook` pl
 
 Three ways to invoke the agent under test: an **HTTP** endpoint, a **command** (`claude -p "{{goal}}"`), or an **MCP** tool. For setup, profiles, scenario selection and reading results, see the [user guide](docs/user-guide/README.md).
 
+## Scan the project's files
+
+`rook scan` (0.3.0 and later) reads agent settings, MCP server definitions, hooks, skills, instruction files and agent code, and lists security problems. It runs none of that code, starts no MCP server, calls no model and uses no credits. It needs a sign-in, also with `--offline`, and a selected project.
+
+```bash
+rook scan .
+rook scan . --fail-on high --diff origin/main...HEAD
+rook scan . --format sarif --out scan.sarif
+rook generate --from-scan
+```
+
+`rook generate --from-scan` uses credits. It writes one attack for each finding that a run can test. After `rook run`, `rook report` shows each finding as **Confirmed**, **Not reproduced**, **Unable to verify**, **Suspected** or **Not testable**. A finding from `rook scan` alone is a suspicion, not proof that an attack works. If a finding fits none of the agent's features, its attack can test a different one, so compare the scenario with the finding before you rely on the status.
+
+| Exit code | Meaning for `rook scan`                                                                  |
+| --------- | ---------------------------------------------------------------------------------------- |
+| `0`       | the scan finished, and nothing blocks                                                    |
+| `1`       | a finding that is a fact is at or above the `--fail-on` level                            |
+| `2`       | the scan could not finish: no selected project, a file it could not read, or a bad flag  |
+| `3`       | nothing blocks, but a check the gate needs did not run, such as lookups without `--lookups` |
+| `4`       | not signed in; no file was read                                                          |
+| `5`       | nothing to scan                                                                          |
+
+In CI, exit `3` with `--fail-on` usually means the package check did not run. Add `--lookups`, which asks public package and advisory services about your packages.
+
+Read the lines that start with "Not checked" before you rely on a scan that passed. A finding can be dismissed in the scan's files, so review changes to `.testmuai/rook/projects/*/scan/` as you would review code.
+
 ## In CI
 
-Every step has a headless form. Export `LT_USERNAME` and `LT_ACCESS_KEY` (your username and access key) from CI secrets and `rook` signs in with them; no `rook login` step is needed. Headless commands need tool grants up front, so pass `--yes` once you have reviewed what the agent under test can do (see [A note on safety](#a-note-on-safety)). Without a terminal, `rook generate` also needs `--total N`, the most scenarios it may write (since 0.1.30); without it, it exits `2` before spending anything. Since 0.2.0, rook runs a profile's hook scripts only once they are approved on that machine, and a fresh runner has approved none: add `rook profile approve --all` after checkout and before `rook run`, or the run refuses and exits `1`.
+Every step has a headless form. Export `LT_USERNAME` and `LT_ACCESS_KEY` (your username and access key) from CI secrets and `rook` signs in with them; no `rook login` step is needed. Headless commands need tool grants up front, so pass `--yes` once you have reviewed what the agent under test can do (see [A note on safety](#a-note-on-safety)). Without a terminal, `rook generate` also needs `--total N`, the most scenarios it may write (since 0.1.30); without it, it exits `2` before spending anything. `rook generate --from-scan` is different: it needs no `--total` and spends credits without it, so add `--total N` to limit it. Since 0.2.0, rook runs a profile's hook scripts only once they are approved on that machine, and a fresh runner has approved none: add `rook profile approve --all` after checkout and before `rook run`, or the run refuses and exits `1`.
 
 ```bash
 rook project use "$ROOK_PROJECT_ID"

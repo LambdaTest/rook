@@ -127,7 +127,8 @@ returns is not saved unless a reviewed rule names its address, such as
 end Unable to Verify.
 In a manually triggered `generate` job, headless `rook generate` (0.1.30+)
 needs `--total N`, the most scenarios it may write, and exits 2 without it
-before spending anything.
+before spending anything. `rook generate --from-scan` (0.3.0+) is different: it
+needs no `--total` and spends without it, so add `--total N` to limit it.
 
 Since 0.1.27 a headless run sends rook's operational events and error
 messages from its first run, after a one-time notice on stderr. If the user
