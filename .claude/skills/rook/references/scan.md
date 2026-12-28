@@ -1,7 +1,10 @@
 # Scanning the project's files
 
-`rook scan` needs Rook 0.3.0 or newer. On an older version, take the version
-step in SKILL.md first.
+`rook scan` and `rook generate --from-scan` need Rook 0.3.0 or newer. The
+version step in SKILL.md accepts 0.2.0, so check for 0.3.0 here. On an older
+version, ask to update with the command that step gives, run `rook --version`
+again, and continue only on 0.3.0 or newer. If the person declines, say that
+their version cannot scan, and stop.
 
 It reads agent settings, MCP server definitions, hooks, skills, instruction
 files and agent code, and lists security problems. It runs none of that code,
@@ -34,6 +37,10 @@ These differ from `rook run`:
 Without `--fail-on`, findings alone never fail the command: read them, not only
 the exit code. Exit 2 is not a clean scan.
 
+In CI, exit 3 with `--fail-on` usually means the package check did not run. Add
+`--lookups` to the command with the person's yes, or have the job report exit 3
+as an incomplete scan. Never treat it as a pass.
+
 ## Reading the result
 
 - A finding is a suspicion from reading files. Do not report it as an attack
@@ -60,14 +67,20 @@ Use either only with the person's yes.
 ```bash
 rook generate --from-scan --json
 rook sync
-rook run --json
-rook report --json
+rook run --only <id>,<id> --json
+rook report <run-id> --json
 ```
 
 `rook generate --from-scan` uses credits, so announce it first. It writes one
-attack for each finding that a run can test, for the active agent, and needs no
-`--total`. The attacks reach the real agent when they run: the rules in
-SKILL.md's authorization section apply.
+attack for each finding that a run can test, for the active agent. It needs no
+`--total`, also without a terminal, so leaving `--total` out does not stop it
+from spending. Add `--total <n>` to write fewer.
+
+Run only the scenarios it wrote: pass the ids in its `written` list to `--only`.
+Without `--only`, a run also picks other saved scenarios. If `written` is empty,
+stop and say why. The attacks reach the real agent when they run: the rules in
+SKILL.md's authorization section apply. Read the report by the id of this run,
+and only when the run finished. A plain `rook report` can show an older run.
 
 `rook report` then gives each finding a status:
 

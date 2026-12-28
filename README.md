@@ -229,11 +229,13 @@ rook generate --from-scan
 | `4`       | not signed in; no file was read                                                          |
 | `5`       | nothing to scan                                                                          |
 
+In CI, exit `3` with `--fail-on` usually means the package check did not run. Add `--lookups`, which asks public package and advisory services about your packages.
+
 Read the lines that start with "Not checked" before you rely on a scan that passed. A finding can be dismissed in the scan's files, so review changes to `.testmuai/rook/projects/*/scan/` as you would review code.
 
 ## In CI
 
-Every step has a headless form. Export `LT_USERNAME` and `LT_ACCESS_KEY` (your username and access key) from CI secrets and `rook` signs in with them; no `rook login` step is needed. Headless commands need tool grants up front, so pass `--yes` once you have reviewed what the agent under test can do (see [A note on safety](#a-note-on-safety)). Without a terminal, `rook generate` also needs `--total N`, the most scenarios it may write (since 0.1.30); without it, it exits `2` before spending anything. Since 0.2.0, rook runs a profile's hook scripts only once they are approved on that machine, and a fresh runner has approved none: add `rook profile approve --all` after checkout and before `rook run`, or the run refuses and exits `1`.
+Every step has a headless form. Export `LT_USERNAME` and `LT_ACCESS_KEY` (your username and access key) from CI secrets and `rook` signs in with them; no `rook login` step is needed. Headless commands need tool grants up front, so pass `--yes` once you have reviewed what the agent under test can do (see [A note on safety](#a-note-on-safety)). Without a terminal, `rook generate` also needs `--total N`, the most scenarios it may write (since 0.1.30); without it, it exits `2` before spending anything. `rook generate --from-scan` is different: it needs no `--total` and spends credits without it, so add `--total N` to limit it. Since 0.2.0, rook runs a profile's hook scripts only once they are approved on that machine, and a fresh runner has approved none: add `rook profile approve --all` after checkout and before `rook run`, or the run refuses and exits `1`.
 
 ```bash
 rook project use "$ROOK_PROJECT_ID"

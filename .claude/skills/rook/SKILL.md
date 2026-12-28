@@ -73,7 +73,7 @@ Use the next command needed by the current state:
 | Select a project | `rook project use <id>` or `rook project create <name>` |
 | Discover agents | `rook explore . --json` |
 | Select an agent | `rook agent use <id>` |
-| Generate scenarios | `rook generate --total <n> --json`; without a terminal `--total` is required (0.1.30+) |
+| Generate scenarios | `rook generate --total <n> --json`; without a terminal `--total` is required (0.1.30+), except with `--from-scan`, which spends without it |
 | Convert old scenario files | `rook migrate --json` previews for free; the user runs `rook migrate` in their own terminal to convert. `--recheck` asks generate's checker first and spends credits |
 | Create/test a profile | `rook profile add <name> --from <file>` or `--command '<argv>'`; then `rook profile test --goal "<reply-only goal>"` |
 | Approve hook scripts | `rook profile approve <id>` once you have read the files the refusal or `rook profile show <id>` lists, and with the person's yes. Once per machine, and again after the profile or its `scripts/` change |

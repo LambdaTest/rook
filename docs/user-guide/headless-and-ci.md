@@ -9,6 +9,8 @@ credit spend, and tool grants before enabling it. Headless mode applies when
 `--yes` is passed, stdin is not a TTY, or any of `CI`, `GITHUB_ACTIONS`, `GITLAB_CI`,
 `BUILDKITE` or `JENKINS_URL` is set. In headless mode `rook generate` needs
 `--total N` (since 0.1.30) and exits `2` without it, before spending anything.
+`rook generate --from-scan` (since 0.3.0) needs no `--total` and spends credits
+without it, so add `--total N` to limit it.
 Export `LT_USERNAME` and `LT_ACCESS_KEY` from
 secrets to sign in; they take precedence over a stored sign-in. A runner sends
 rook's operational events and error messages from its first run, after a
