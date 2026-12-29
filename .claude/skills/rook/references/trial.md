@@ -131,8 +131,15 @@ download, install or start it for them. Give them these steps, in this order:
    with Ctrl-C when the check is done.
 
 Ask for the sample folder's full path. Continue only when they say all three
-steps are done and the sample is serving on `127.0.0.1:9110`. Then run, from
-that folder:
+steps are done and the sample is serving on `127.0.0.1:9110`.
+
+First find the hook script that the sample's profile runs, and read it:
+
+```bash
+cd "<sample folder>" && rook profile show triage-local
+```
+
+Tell the person what the script does. Only with their yes to approving it, run:
 
 ```bash
 cd "<sample folder>" &&
@@ -146,8 +153,6 @@ rook run --local --no-rca --only SC-002 --json
   its real agent. If a command fails, fix that first.
 - `rook:seed` copies a ready agent, two scenarios and the `triage-local`
   profile into the project, so no `explore`, `generate` or `profile add` runs.
-- Before you approve the profile, read its hook script. In the sample folder,
-  `rook profile show triage-local` names it.
 - `profile test` costs no credits. It should print `verified` and
   `T-1043 triaged as S1 and assigned to platform.`
 - The run costs about 30 credits. Before the run, stderr shows the trial line:
