@@ -29,15 +29,15 @@ analysis is not a substitute.
 This skill is written for Rook 0.2.0 or newer. Run `rook --version` before any
 other rook command:
 
-- Missing: use the
-  [installation instructions](https://github.com/LambdaTest/rook#install).
+- Missing: stop. Point the person to the
+  [installation instructions](https://github.com/LambdaTest/rook#install); they
+  install Rook themselves.
 - Below 0.2.0 (compare major, minor and patch as numbers): stop. Tell the person
-  this skill needs Rook 0.2.0 or newer, and ask to update with the command that
-  matches how they installed it: `rook update`,
-  `npm install -g @testmuai/rook@latest` or `brew upgrade lambdatest/rook/rook`.
-  Update only with their yes, run `rook --version` again, and continue only on
-  0.2.0 or newer. If they decline, say this skill cannot guide that version, and
-  stop.
+  this skill needs Rook 0.2.0 or newer and that they update it themselves, as
+  the [installation instructions](https://github.com/LambdaTest/rook#install)
+  describe. Do not install or update Rook yourself. When they say it is done,
+  run `rook --version` again, and continue only on 0.2.0 or newer. If they
+  decline, say this skill cannot guide that version, and stop.
 - A refusal with `remedy: update` means the service no longer accepts this
   version. Take the same step.
 
@@ -49,8 +49,8 @@ scripts only after `rook profile approve` on this machine (see
 Use `rook help <command>` for the installed CLI's options. If a command or
 output differs from this skill, consult its help and release notes before
 adapting that step. Keep completion and evidence checks intact; do not guess
-missing fields or retry paid work to probe compatibility. Installation changes
-still require authorization.
+missing fields or retry paid work to probe compatibility. The person installs
+and updates Rook themselves.
 
 Run through your shell, rook (0.1.27+) sends its operational events and error
 messages to TestMu AI from the first run and says so once, on stderr. Pass that
@@ -69,7 +69,6 @@ Use the next command needed by the current state:
 | --- | --- |
 | Sign in | `rook whoami` first. If it says `not signed in`, ask whether the person has a TestMu AI account: with one, they run `rook login`; in CI, export `LT_USERNAME` and `LT_ACCESS_KEY` (no login step) |
 | No account | Only when `rook whoami` says `not signed in` and the person has no account: ask first, then follow the [free trial](references/trial.md) |
-| Proof check | The triage sample, one scenario, as in [free trial](references/trial.md) step 4: about 30 credits, so announce it first |
 | Select a project | `rook project use <id>` or `rook project create <name>` |
 | Discover agents | `rook explore . --json` |
 | Select an agent | `rook agent use <id>` |
@@ -132,8 +131,7 @@ credit spend, whatever the balance. A `plan_required` or `upgrade_plan` refusal
 means the plan does not cover that step; nothing ran or was charged. Tell the
 user what their plan does not include and do not retry. Do not pass on the
 billing, upgrade or trial link the refusal names, or start a purchase (a free
-trial's own claim link, and a plan the person asks for during a trial, are
-different: see [free trial](references/trial.md)); for plan
+trial's own claim link is different: see [free trial](references/trial.md)); for plan
 options, point to [TestMu AI pricing](https://www.testmuai.com/pricing/). A plan
 without Rook cloud runs locally: when sync or cloud status is refused, use
 `rook run --local` for a local result. See
@@ -177,7 +175,7 @@ own reading of the agent reply.
 - [MCP](references/mcp.md): server discovery, approval and configuration.
 - [Scan](references/scan.md): checking the project's files, reading findings, and testing them with attacks.
 - [Troubleshooting](references/troubleshooting.md): setup failures and version-specific verification limitations.
-- [Free trial](references/trial.md): no account: when to ask, starting a trial, signing in, the claim link, a sample run that fits, the trial's end, buying a plan if the person asks, and errors.
+- [Free trial](references/trial.md): no account: when to ask, starting a trial, signing in, the claim link, a sample run that fits, the trial's end, and errors.
 - [Headless contracts](references/headless-contract.md): JSON shapes and saved-file locations.
 
 Project evidence lives under `.testmuai/rook/`. Credentials and session state

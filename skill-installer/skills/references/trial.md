@@ -31,7 +31,7 @@ with a JSON body and no credential, and an answer may be wrapped in `data`.
 | --- | --- | --- | --- |
 | 1 | `/api/agentic/trial/challenge` | `{}` | `challenge`, `algorithm` (`sha256`), `difficulty` (bits), `expires_in`, `expires_at` |
 | 2 | none | none | the smallest decimal `nonce` where `sha256("<challenge>:<nonce>")` starts with `difficulty` zero bits |
-| 3 | `/api/agentic/trial` | `device_id`, `client_name`, `challenge`, `nonce` (a string) | `access_token`, `expires_at`, `claim_url`, `claim_code`, `claim_expires_at`, `mcp_url` |
+| 3 | `/api/agentic/trial` | `device_id`, `client_name`, `challenge`, `nonce` (a string) | `access_token`, `expires_at`, `claim_url`, `claim_code`, `claim_expires_at` |
 
 The script below does all three. Save it as `start-trial.mjs` outside any
 project folder, then run `node start-trial.mjs` in that folder. It writes
@@ -119,22 +119,24 @@ To check the trial: `POST <host>/api/agentic/trial/status` with
 With an account, the same commands are a quick proof check that Rook works.
 Skip the notes that apply only to a trial.
 
+The person gets the sample and starts it themselves, in their own terminal.
+Do not download, install or start it for them. Give them these steps:
+
+1. Get Rook's [`triage-service` sample](https://github.com/LambdaTest/rook/tree/main/samples/triage-service)
+   from the Rook repository on GitHub, and open its folder.
+2. In its folder, run `npm start`. It serves the sample agent on
+   `127.0.0.1:9110`; they stop it with Ctrl-C when the check is done.
+3. In the same folder, run `rook project create triage-demo`, then
+   `npm run rook:seed`.
+
+When they say it is running, run from that folder:
+
 ```bash
-curl -fsSL https://codeload.github.com/LambdaTest/rook/tar.gz/main | tar -xz --strip-components=2 rook-main/samples/triage-service
-cd triage-service
-npm start &
-rook project create triage-demo
-npm run rook:seed
 rook profile approve triage-local
 rook profile test triage-local --goal "Please look at T-1043."
 rook run --local --no-rca --only SC-002 --json
 ```
 
-- The first line downloads only the sample, into `./triage-service` in the
-  current folder. If that folder already exists, ask before replacing it. On
-  Windows, use `curl.exe`; `tar` ships with Windows 10 and later.
-- `npm start` serves the sample agent on `127.0.0.1:9110`. Note its PID so you
-  can stop it.
 - `rook:seed` copies a ready agent, two scenarios and the `triage-local`
   profile into the project, so no `explore`, `generate` or `profile add` runs.
 - Read the hook script that `rook profile approve` names before you approve it.
@@ -166,8 +168,8 @@ Report the verdict as [verdicts](verdicts.md) describes. Also give the person:
 - that the work is on this machine only;
 - the claim link and the end time, again.
 
-Then stop the sample agent you started. `rook report <run-id>` reads the
-result again for free.
+Then remind the person to stop the sample agent. `rook report <run-id>`
+reads the result again for free.
 
 ## 6. When the trial ends or is claimed
 
@@ -181,59 +183,6 @@ From the end, rook refuses before it sends any request.
 `rook logout` ends the trial on this machine. If an account was signed in
 before the trial, logout goes back to it. After a claim and `rook login`, run
 `rook project create` or `rook project use` for further work.
-
-## 7. Buy a plan, only if the person asks
-
-You can buy an Agent Assurance plan for the person through the trial's MCP
-server. This spends real money every month or year. Never suggest it as a way
-around a limit, and never buy without a clear yes to the plan and its price.
-
-1. Connect to `mcp_url` from `rook-trial/trial.json`, with the token in
-   `rook-trial/token` as the bearer token. Don't print it.
-2. Call `subscribe_plan {}` and offer only the Agent Assurance plans it lists.
-   If there are none, or the call is refused, say that a plan can't be bought
-   here and show the claim link.
-3. Call `subscribe_plan {price_id}`. It returns the price and the approval to
-   ask for. Nothing is charged yet.
-4. In one message, tell the person:
-   - the plan, its price, how often it renews, and that tax may be added;
-   - that trying to pay ends the trial, even if the payment then fails. The
-     trial becomes their email's account, or moves into the account that email
-     already has, and the claim link stops working.
-
-   Ask for their own email address, and for a recurring `shared_payment_token`
-   from their payment wallet for that `network_id`, interval and limit. Never
-   approve it yourself.
-5. Before the trial ends, call
-   `subscribe_plan {price_id, shared_payment_token, amount, currency, email}`,
-   with `amount_minor` and `currency` from the quote, not the approval's limit.
-   The plan is bought only when the answer gives `status` `active` for the plan
-   you just asked for. If it says the account already has a plan, check
-   `plan_status`: that may be your own earlier payment.
-6. When the answer says the trial session has ended, the person runs
-   `rook login` with that email's account. If the trial became a new account,
-   they first set a password with "Forgot password", or sign in with Google.
-   `rook plan` shows the plan and its credits.
-
-If something goes wrong:
-
-- **The email is refused:** nothing was charged and the trial still works. Ask
-  for another address, or show the claim link. An email with no account yet is
-  refused when its company uses single sign-on: the person signs up there.
-- **`BILLING_DETAILS_REQUIRED`:** nothing was charged, but the trial has ended.
-  Connect to the MCP server again, signed in as the person. Ask for their
-  billing name, email and address, and call `set_billing_details`. Then get a
-  new quote and a new approval: the old approval can't be used again. Never
-  invent details.
-- **Any other error, or no answer:** check `plan_status` before anything else,
-  signed in as the person if the trial has ended. Don't pay again while it
-  shows the payment as `processing`.
-- **Their wallet can't approve it:** they can buy on the
-  [pricing page](https://www.testmuai.com/pricing/?product=agent-assurance).
-
-More credits need a paid plan first. Then, signed in as the person,
-`buy_credits {quantity}` gives the price and works the same way, with a one-time
-token. Never print, log or commit a `shared_payment_token`.
 
 ## Errors
 
@@ -255,7 +204,7 @@ token. Never print, log or commit a `shared_payment_token`.
 | `that is not a no-account trial token` | Pass `access_token` from step 3, not the claim code or an account's token |
 | `Your trial ended at` or `This trial was claimed` | Section 6 |
 | `its hook scripts are not approved on this machine` | Read the script it names, then `rook profile approve triage-local` |
-| `No project … in this folder` (from `rook:seed`) | `rook project create triage-demo`, then seed again |
-| `rook:seed` refuses to overwrite an agent | `npm run rook:seed -- --force`, or use a new project |
+| `No project … in this folder` (from `rook:seed`) | The person runs `rook project create triage-demo`, then `npm run rook:seed` again |
+| `rook:seed` refuses to overwrite an agent | The person runs `npm run rook:seed -- --force`, or uses a new project |
 | `Not available on your Agent Assurance plan` (`upgrade_plan`) | Expected for cloud steps on a trial. Skip the step |
-| `run` exits 4 and the verdict says `A call needed about N credits to start` | The trial's credits are spent. Report the verdicts you have. To go on, the person claims the trial (section 3) or signs in with their account. A trial can't buy credits alone; a plan is section 7, only if the person asks |
+| `run` exits 4 and the verdict says `A call needed about N credits to start` | The trial's credits are spent. Report the verdicts you have. To go on, the person claims the trial (section 3) or signs in with their account. For plan options, point to [TestMu AI pricing](https://www.testmuai.com/pricing/?product=agent-assurance) |
