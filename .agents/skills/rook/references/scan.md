@@ -2,9 +2,12 @@
 
 `rook scan` and `rook generate --from-scan` need Rook 0.3.0 or newer. The
 version step in SKILL.md accepts 0.2.0, so check for 0.3.0 here. On an older
-version, ask to update with the command that step gives, run `rook --version`
-again, and continue only on 0.3.0 or newer. If the person declines, say that
-their version cannot scan, and stop.
+version, tell the person that scanning needs 0.3.0 or newer and that they
+update Rook themselves, as the
+[installation instructions](https://github.com/LambdaTest/rook#install)
+describe. When they say it is done, run `rook --version` again, and continue
+only on 0.3.0 or newer. If they decline, say that their version cannot scan,
+and stop.
 
 It reads agent settings, MCP server definitions, hooks, skills, instruction
 files and agent code, and lists security problems. It runs none of that code,

@@ -15,8 +15,9 @@ rook mcp tools <name> --json
 Adding a server is the person's step. They run `rook mcp add` (or
 `rook mcp remove`) in their own terminal with the command or address of a
 server they already use; `rook help mcp` lists its options. Do not add a
-server, suggest an address or install command for one, or connect to one
-yourself.
+server, or suggest an address or install command for one. `rook mcp tools`
+starts or connects to a server: run it only for an enabled server the person
+already added and trusts (see below).
 
 Scopes: `user`, `project`, `local` (default). `project` scope is
 `.testmuai/rook/mcp.json`, a file rook itself writes — a different thing from
