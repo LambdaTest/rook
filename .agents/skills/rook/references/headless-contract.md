@@ -52,21 +52,17 @@ Commands that emit JSON write one document to stdout and prose to stderr.
 | `mcp list` | `{ errors, servers: [{ name, origin, transport, state, source, changed_since_approval, shadowed_by }] }` |
 | Other `mcp` operations | `{ ok, lines: string[] }`, with configuration inside `lines` |
 | `ask` | `{ answer, command?, blocked_by?, summary? }`; the suggested command is not executed |
-| `update auto` | `{ ok, pinned }`; changes the update-notice preference |
 | `doctor` (0.1.12+) | `{ version, diagnostic_session, diagnostic_log, upstream_session, session_logs, registration, log_level, node, os, workspace, environment, controller, api, identity, auth, project, mode, tty, env }`; `os` is `{ name, version, arch }`, `controller` and `api` are `{ url, status }`, `env` holds the terminal facts, and unreadable parts are null |
 
 `status.agents[].tree` is `unsynced`, `clean`, `ahead`, `diverged`, `behind` or
 `unknown`. Unknown means offline, not clean.
 
 Some releases emit text despite accepting `--json` on `explore`, `sync`,
-`profile add/fix/test`, `report --rca` and `update` without `auto`. Since
+`profile add/fix/test` and `report --rca`. Since
 0.1.30 `rook generate --json` prints exactly one result object on stdout, on
 every path but a flag the parser rejects, and its progress on stderr.
 Check for a JSON document before parsing; otherwise inspect exit status and
 saved files. After authorized RCA, use `rook report <run-id> --json` to read the result.
-`rook update` may replace the CLI; check its version afterward. Since 0.1.12 a
-Homebrew install runs `brew upgrade` itself and exits 1 when Homebrew installs
-nothing new, for example while the tap trails a new npm release.
 
 ## Errors and partial runs
 
