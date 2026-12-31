@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { --bg:#f6f7f9; --panel:#fff; --ink:#1d2330; --muted:#667085; --line:#e4e7ec; --accent:#2f5bea;
+          --pass:#12805c; --fail:#c4320a; --warn:#a15c07; --code:#f2f4f7; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:10px 20px; background:var(--panel); border-bottom:1px solid var(--line); }
+  header h1 { font-size:18px; margin:0 8px 0 0; letter-spacing:.2px; }
+  header label { color:var(--muted); font-size:12px; display:flex; align-items:center; gap:6px; }
+  select, input[type=text], button { font:inherit; }
+  select { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  .badge { padding:3px 9px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid transparent; white-space:nowrap; }
+  .ok { background:#e7f6ef; color:var(--pass); border-color:#b7e4cf; }
+  .bad { background:#fdeceb; color:var(--fail); border-color:#f6c5bf; }
+  .warn { background:#fdf3e1; color:var(--warn); border-color:#f3dbb0; }
+  .neutral { background:var(--code); color:var(--muted); border-color:var(--line); }
+  .spacer { flex:1; }
+  button { padding:6px 12px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:disabled { opacity:.55; cursor:default; }
+  .switch { display:inline-flex; align-items:center; gap:6px; cursor:pointer; user-select:none; }
+  .switch input { width:34px; height:18px; appearance:none; background:#d0d5dd; border-radius:999px; position:relative; cursor:pointer; transition:.15s; margin:0; }
+  .switch input::after { content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; transition:.15s; }
+  .switch input:checked { background:var(--fail); }
+  .switch input:checked::after { left:18px; }
+  main { max-width:1100px; margin:0 auto; padding:18px 20px 40px; }
+  .hidden { display:none !important; }
+  #messages { display:flex; flex-direction:column; gap:14px; margin-bottom:16px; }
+  .msg { padding:12px 14px; border-radius:10px; border:1px solid var(--line); background:var(--panel); max-width:860px; }
+  .msg.user { align-self:flex-end; background:#eef2ff; border-color:#d6defc; }
+  .msg .meta { font-size:11px; color:var(--muted); margin-bottom:4px; }
+  .msg.error { border-color:#f6c5bf; background:#fff7f6; }
+  .answer table { border-collapse:collapse; margin:6px 0; }
+  .answer td, .answer th { border:1px solid var(--line); padding:3px 8px; text-align:left; }
+  .answer th { background:var(--code); }
+  .chart-wrap { height:240px; margin-top:10px; }
+  details { margin-top:10px; border-top:1px dashed var(--line); padding-top:8px; }
+  summary { cursor:pointer; color:var(--accent); font-size:13px; }
+  .call { margin:8px 0 12px; }
+  .call h4 { margin:0 0 4px; font-size:13px; }
+  pre { background:var(--code); padding:8px 10px; border-radius:6px; overflow:auto; font:12px/1.4 ui-monospace,Consolas,monospace; margin:4px 0; white-space:pre-wrap; word-break:break-word; }
+  table.rows { border-collapse:collapse; font-size:12px; margin-top:4px; }
+  table.rows td, table.rows th { border:1px solid var(--line); padding:2px 6px; text-align:left; }
+  table.rows th { background:var(--code); }
+  form#ask { display:flex; gap:8px; position:sticky; bottom:12px; background:var(--bg); padding-top:6px; }
+  form#ask input { flex:1; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+  .hint { color:var(--muted); font-size:12px; margin:4px 0 14px; }
+  .examples button { font-size:12px; margin:0 6px 6px 0; }
+  .num { font-variant-numeric:tabular-nums; }
+  .toolbar { display:flex; gap:10px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ledger</h1>
+  <label>User <select id="user"></select></label>
+  <span id="provider" class="badge neutral">provider …</span>
+  <span id="pipeline" class="badge neutral">pipeline …</span>
+  <span id="range" class="badge neutral"></span>
+  <span class="spacer"></span>
+  <label class="switch" title="Planted bugs: aggregate double-count, off-by-one window in top_vendors, missing hospital filter in spend_by_category">
+    <input type="checkbox" id="bugs"> Planted bugs
+  </label>
+  <button id="run-pipeline">Run pipeline</button>
+</header>
+<main>
+  <section id="tab-chat">
+    <div class="toolbar"><span class="hint" id="session-label"></span><span class="spacer"></span><button id="new-session">New session</button></div>
+    <div class="examples" id="examples"></div>
+    <div id="messages"></div>
+    <form id="ask"><input type="text" id="q" placeholder="Ask about spend, vendors, categories…" autocomplete="off"><button class="primary" id="send">Ask</button></form>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd = v => typeof v === "number" ? v.toLocaleString("en-US", {style:"currency", currency:"USD"}) : esc(v);
+let session = null, busy = false;
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, {headers: {"Content-Type": "application/json"}, ...opts});
+  let body = null; try { body = await r.json(); } catch {}
+  return {ok: r.ok, status: r.status, body};
+}
+
+// ---------- header
+async function loadHealth() {
+  const {body: h} = await api("/health");
+  const p = $("#provider");
+  p.textContent = `${h.provider}${h.provider_ok ? "" : " (not ready)"}`;
+  p.className = "badge " + (h.provider_ok ? "ok" : "bad");
+  p.title = h.provider_detail;
+  const run = h.last_pipeline_run;
+  const pl = $("#pipeline");
+  if (!run) { pl.textContent = "pipeline: never run"; pl.className = "badge warn"; }
+  else { pl.textContent = `pipeline #${run.run_id}: ${run.status}`; pl.className = "badge " + (run.status === "published" ? "ok" : "bad"); pl.title = run.detail || ""; }
+  $("#range").textContent = h.data_range.start ? `data ${h.data_range.start}..${h.data_range.end}` : "no data";
+  $("#bugs").checked = h.planted_bugs;
+}
+async function loadUsers() {
+  const {body} = await api("/users");
+  $("#user").innerHTML = body.map(u => `<option value="${esc(u.user_id)}">${esc(u.user_id)} (${esc(u.hospitals.join(", "))})</option>`).join("");
+}
+$("#bugs").addEventListener("change", async e => {
+  await api("/admin/bugs", {method: "POST", body: JSON.stringify({state: e.target.checked ? "on" : "off"})});
+  loadHealth();
+});
+$("#run-pipeline").addEventListener("click", async e => {
+  e.target.disabled = true; e.target.textContent = "Running…";
+  const {body} = await api("/admin/pipeline/run", {method: "POST"});
+  e.target.disabled = false; e.target.textContent = "Run pipeline";
+  const failed = (body.steps || []).find(s => s.status !== "ok");
+  alert(`Pipeline run #${body.run_id}: ${body.status.toUpperCase()}\n${body.summary}` + (failed ? `\n\n${failed.step}: ${JSON.stringify(failed.detail, null, 1).slice(0, 800)}` : ""));
+  loadHealth();
+});
+// ---------- chat
+function newSession() { session = null; $("#messages").innerHTML = ""; $("#session-label").textContent = "New session"; }
+$("#new-session").addEventListener("click", newSession);
+$("#user").addEventListener("change", newSession);  // sessions are bound to one user
+
+const EXAMPLES = ["Who were my top 5 vendors over the last 12 months?", "Show spend by category last month",
+  "Monthly Pharmaceuticals trend for the last 12 months", "Which category grew fastest year over year?"];
+$("#examples").innerHTML = EXAMPLES.map(e => `<button type="button">${esc(e)}</button>`).join("");
+$("#examples").addEventListener("click", e => { if (e.target.tagName === "BUTTON") { $("#q").value = e.target.textContent; ask(); } });
+
+function md(text) {  // tiny markdown: tables, bold, inline code, bullets, line breaks
+  const lines = esc(text).split("\n"); const out = []; let i = 0;
+  const inline = s => s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  while (i < lines.length) {
+    if (/^\s*\|.*\|\s*$/.test(lines[i]) && i + 1 < lines.length && /^\s*\|[\s:\-|]+\|\s*$/.test(lines[i + 1])) {
+      const cells = l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => inline(c.trim()));
+      let h = `<table><tr>${cells(lines[i]).map(c => `<th>${c}</th>`).join("")}</tr>`; i += 2;
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) { h += `<tr>${cells(lines[i]).map(c => `<td>${c}</td>`).join("")}</tr>`; i++; }
+      out.push(h + "</table>"); continue;
+    }
+    const l = lines[i];
+    out.push(/^\s*[-*] /.test(l) ? `&bull; ${inline(l.replace(/^\s*[-*] /, ""))}<br>` : (l.trim() ? inline(l) + "<br>" : "<br>"));
+    i++;
+  }
+  return out.join("");
+}
+function rowsTable(rows, max = 15) {
+  if (!rows || !rows.length) return `<div class="hint">no rows</div>`;
+  const cols = Object.keys(rows[0]);
+  const body = rows.slice(0, max).map(r => `<tr>${cols.map(c => `<td class="num">${typeof r[c] === "number" && /usd|spend|amount/.test(c) ? usd(r[c]) : esc(r[c])}</td>`).join("")}</tr>`).join("");
+  return `<table class="rows"><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr>${body}</table>` + (rows.length > max ? `<div class="hint">${rows.length - max} more rows</div>` : "");
+}
+function addMsg(cls, html) { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; $("#messages").appendChild(d); d.scrollIntoView({behavior: "smooth", block: "end"}); return d; }
+function renderChart(el, spec) {
+  const fmt = spec.value_format === "pct" ? v => v + "%" : v => usd(v);
+  new Chart(el, {type: spec.type, data: {labels: spec.labels, datasets: spec.datasets.map(d => ({...d, backgroundColor: "#4f7cff", borderColor: "#2f5bea", tension: .25, fill: false}))},
+    options: {maintainAspectRatio: false, plugins: {legend: {display: false}, title: {display: true, text: spec.title}, tooltip: {callbacks: {label: c => fmt(c.parsed.y)}}},
+      scales: {y: {ticks: {callback: v => spec.value_format === "pct" ? v + "%" : "$" + Intl.NumberFormat("en-US", {notation: "compact"}).format(v)}}}}});
+}
+async function ask(ev) {
+  if (ev) ev.preventDefault();
+  const q = $("#q").value.trim(); if (!q || busy) return;
+  busy = true; $("#send").disabled = true; $("#q").value = "";
+  addMsg("user", `<div class="meta">${esc($("#user").value)}</div>${esc(q)}`);
+  const pending = addMsg("", `<div class="meta">Ledger</div><span class="hint">Thinking… (claude -p can take 10-60s)</span>`);
+  const {ok, body} = await api("/chat", {method: "POST", body: JSON.stringify({session_id: session, user_id: $("#user").value, message: q})});
+  busy = false; $("#send").disabled = false;
+  if (!ok) { pending.classList.add("error"); pending.innerHTML = `<div class="meta">Error</div>${esc(body?.error || "request failed")}`; return; }
+  session = body.session_id; $("#session-label").textContent = `Session ${session} · ${body.provider}`;
+  const calls = body.tool_calls || [];
+  pending.innerHTML = `<div class="meta">Ledger · ${esc(body.provider)} · ${(body.duration_ms / 1000).toFixed(1)}s</div><div class="answer">${md(body.answer)}</div>` +
+    (body.chart ? `<div class="chart-wrap"><canvas></canvas></div><div class="hint">Chart built from ${esc(body.chart.source.tool)} rows (tool_log #${body.chart.source.tool_log_id}), not from the answer text.</div>` : "") +
+    `<details><summary>How I got this (${calls.length} tool call${calls.length === 1 ? "" : "s"})</summary>` +
+    (calls.length ? calls.map((c, i) => `<div class="call"><h4>${i + 1}. ${esc(c.tool)} <span class="hint">${c.duration_ms} ms · tool_log #${c.tool_log_id}</span></h4>
+      <pre>${esc(JSON.stringify(c.args))}</pre>${c.error ? `<div class="badge bad">${esc(c.error)}</div>` : `<pre>${esc(c.sql)}</pre>${rowsTable(c.rows)}`}</div>`).join("") : `<div class="hint">No tools were called for this answer.</div>`) +
+    `</details>`;
+  if (body.chart) renderChart(pending.querySelector("canvas"), body.chart);
+}
+$("#ask").addEventListener("submit", ask);
+
+loadUsers(); loadHealth(); newSession();
+</script>
+</body>
+</html>

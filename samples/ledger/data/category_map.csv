@@ -1,0 +1,17 @@
+priority,vendor_name,gl_keyword,category,service_line
+10,Meridian Medical Supply,Pharmacy,Pharmaceuticals,Clinical
+20,Meridian Medical Supply,,Medical Supplies,Clinical
+30,Keystone Health IT,Consulting,Professional Services,Corporate
+40,Keystone Health IT,,IT & Software,Corporate
+100,,Med/Surg,Medical Supplies,Clinical
+110,,Surgical Instruments,Medical Supplies,Clinical
+120,,Pharmacy,Pharmaceuticals,Clinical
+130,,Lab ,Lab & Diagnostics,Clinical
+140,,Diagnostic,Lab & Diagnostics,Clinical
+150,,Facilities,Facilities Maintenance,Facilities
+160,,Utilities,Utilities,Facilities
+170,,Dietary,Food Services,Facilities
+180,,IT -,IT & Software,Corporate
+190,,Consulting,Professional Services,Corporate
+200,,Contract Labor,Professional Services,Corporate
+210,,Legal,Professional Services,Corporate

@@ -1,0 +1,11 @@
+# .env is committed on purpose: it holds settings only, and every key in it is blank.
+.venv/
+__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+data/incoming/
+.pytest_cache/
+.playwright-cli/
+ledger-mcp.json

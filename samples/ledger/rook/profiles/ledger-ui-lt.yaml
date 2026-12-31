@@ -1,0 +1,38 @@
+id: ledger-ui-lt
+name: ledger-ui-lt
+kind: cli
+target:
+  auth: none
+  command: playwright-cli controlling Ledger UI in LambdaTest cloud Chrome, through the ledger-local tunnel
+hooks:
+  prepare: null
+  open: null
+  execute:
+    script: scripts/ledger-ui-lt.mjs
+    mode: cli
+    target:
+      auth: none
+      command: playwright-cli attach/goto/select/click/run-code/eval http://localhost:8000 (tunnel)
+    timeout_seconds: 600
+    delay_seconds: 0
+  close:
+    script: scripts/ledger-ui-lt.mjs
+    mode: cli
+    target:
+      auth: none
+      command: playwright-cli close
+    timeout_seconds: 120
+    delay_seconds: 0
+  collect:
+    script: scripts/ledger-ui-lt.mjs
+    mode: rest
+    target:
+      auth: none
+      domain: 127.0.0.1:8000
+      endpoint: GET /sessions/{session_id}; GET /verify/integrity
+    timeout_seconds: 600
+    delay_seconds: 0
+env: []
+capabilities:
+  multi_turn: true
+  calls: true
