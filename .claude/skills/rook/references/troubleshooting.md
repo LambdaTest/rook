@@ -90,7 +90,9 @@ exchange; `rook profile fix` repairs it. `not_observable` means the criteria
 are about something rook cannot see (a tool call the agent made off-record,
 an image); that is a gap to report, not a failure to fix. Since 0.2.0
 `agent_server_error` means the agent answered with a 5xx: the agent is failing,
-not the profile.
+not the profile. Since 0.3.4 `agent_limited_or_unauthorised` means it answered
+401, 403 or 429: check the agent's key or its rate limit. When every answer was
+an error, the run exits 1 with `reason: "agent_only_errors"`.
 
 ## Links not saved
 
