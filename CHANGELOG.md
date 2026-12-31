@@ -1,3 +1,54 @@
+## [0.3.4] - 2026-12-31
+
+`rook scan` gives fewer false alarms, stops early less often and finds more in JavaScript and TypeScript. When an agent
+answers with an error, rook says so and goes on. 0.3.1 to 0.3.3 were web app updates without a CLI release.
+
+### Behavior changes
+
+- [scan-dismissals] Some dismissed scan findings open once more after the update, so `--fail-on` can fail a build until a person reviews and dismisses them again. This concerns findings of the rules MCP-909, MCP-910 and MCP-911, and of AGT-914 and AGT-915 in the prompt of a Kiro, Amazon Q or Gemini file. A dismissal of the three MCP rules now covers the whole command that starts the server: another image, program, port or mounted folder is a new finding.
+- [agent-errors] An agent that answers with HTTP 400, 401, 402, 403, 409, 413, 415, 422 or 429 now counts as reached. Its scenarios are Unable to Verify with the status as the reason, and they no longer stop the run after three in a row. When the agent answered only with errors, a server error included, `rook run` exits `1`, and `--json` has `reason: "agent_only_errors"`. Before, a run against an agent that only sent server errors could exit `0`.
+- [generate-unfinished] `rook generate` exits `2` when a rejected scenario is lost because its correction failed or could not be checked. Before, it exited `0`.
+- [from-scan-empty] `rook generate --from-scan` exits `2`, with `ok: false`, when it could not write an attack for any finding it tried. Before, it exited `0`. A finding that could not be tested is left out of later runs until something changes, so it is not paid for again.
+- [from-scan-features] A finding that fits none of the agent's features gets no attack. It stays Suspected, no credits are spent on it, and the output names it. Before, its attack could test a different feature. If a feature is missing, run `rook explore --force`.
+- [profile-unverified] When `rook profile add` or `rook profile fix` saves a profile and then gives up, the profile is kept as not verified and the command exits `0`. Before, it exited `1`.
+
+### Added
+
+- `rook scan` follows a model reply or a tool argument through JavaScript and TypeScript as it does in Python, to a shell, `eval`, a query or a page. A file with too much to follow is named under "Not checked".
+- `rook scan` finds keys of OpenRouter, Groq, xAI, Replicate, LangSmith, Perplexity and Tavily.
+- `rook scan` judges the commands that Claude Code runs while it loads a skill or a command (`` !`…` ``) as commands that run.
+- `rook scan` lists a harmful command that stands as plain text in an instruction file or a skill. It never fails a build.
+- `rook scan` reads a `SKILL.md` in the packages of a skill, such as `node_modules`, when Git holds them.
+- On Windows, `rook scan` finds more ways to delete files with PowerShell, and more ways to start a program by itself.
+
+### Changed
+
+- When `rook generate` does not finish, the last line says how many of the planned scenarios were written and which features failed. The warning gives the command that tries again.
+- Calls to a slow service wait longer, and a read is tried once more. If the check of your sign-in is slow, rook says so and goes on.
+- The Security pages have a new look, in the web app and in `rook ui --local`. The data is the same.
+
+### Fixed
+
+- `rook scan` no longer fails a build for a skill script that runs `go env`, `conda env list` or `gcloud config set`, for made-up keys in tests, development certificates and seed data, or for a Google key that an app shows to everyone.
+- `rook scan` reads a linked `.claude` folder, command, agent or settings file. Before, the scan ended with exit `2`. So did a long file name in a skill, and an API description over 2 MB that no agent uses.
+- `rook scan` no longer calls `pattern.exec(text)` of a regular expression in JavaScript a shell command.
+- A regular expression in a skill's JavaScript can no longer hide the code after it from `rook scan`.
+- `rook sync` no longer leaves out open findings of a large scan without a word. It says how many were not sent, and what to do.
+- Some attacks that the model provider refused can now be written. When it still refuses, rook gives the reason. This applies to every CLI version from the day the service updates.
+- A hook that `rook profile add` writes keeps the key and the message when the agent's address redirects to the same address with a slash, or to https. Run `rook profile add` again to get this in an existing profile.
+- Messages typed in the terminal UI count toward the credits of the session.
+- A failed `rook profile test`, and a run that you stop, are recorded as failed and as interrupted.
+- The web app no longer signs you out when the sign-in service is slow.
+
+### Known limits
+
+- A finding is a suspicion from reading files. It is not proof that an attack works on the running agent.
+- `rook scan` follows values within one file, and only in a few cases from one file to another.
+- A harmful command that stands as plain text is listed, but does not fail a build.
+- With a `SKILL.md` in the main folder and more than 4,000 files around it, the scan ends with exit `2`. So it does for an instruction file over 2 MB.
+- An attack that an earlier version wrote for a different feature can still be linked to a finding about a tool. Compare the scenario with the finding, or remove the link in `scan/links.yaml` and run `rook generate --from-scan` again.
+- After a scan of only one folder, a finding can, in rare cases, show as resolved while the problem is still there. Scan the whole project before you rely on it.
+
 ## [0.3.0] - 2026-12-28
 
 Rook can now check an agent project's files for security problems without running the agent: `rook scan`. It can then
