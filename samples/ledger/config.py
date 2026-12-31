@@ -62,7 +62,7 @@ def settings() -> Settings:
         db_path=_resolve(_env("DB_PATH", "./ledger.db")),
         data_seed=int(_env("DATA_SEED", "42")),
         planted_bugs=_env("PLANTED_BUGS", "off").lower() in ("on", "1", "true", "yes"),
-        host=_env("HOST", "0.0.0.0"),
+        host=_env("HOST", "127.0.0.1"),
         port=int(_env("PORT", "8000")),
         public_url=_env("PUBLIC_URL"),
     )
