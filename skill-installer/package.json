@@ -1,7 +1,7 @@
 {
   "name": "@testmuai/rook-skill",
   "version": "0.1.0",
-  "description": "Install the Rook agent-testing skill for Claude Code, Codex and Gemini CLI",
+  "description": "Adds the Rook skill to Claude Code, Codex and Gemini CLI so they can test the AI agent you built. Needs Rook CLI.",
   "type": "module",
   "bin": { "rook-skill": "./cli.js" },
   "files": ["cli.js", "lib", "skills", "LICENSE"],
