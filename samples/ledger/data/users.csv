@@ -1,0 +1,4 @@
+user_id,display_name,role,hospitals
+buyer_h1,"Buyer, St. Aurelia (H1)",buyer,H1
+buyer_h2,"Buyer, Lakeshore (H2)",buyer,H2
+admin_sys1,"Admin, System 1 (H1+H2)",system_admin,H1;H2
