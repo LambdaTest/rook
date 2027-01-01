@@ -23,6 +23,7 @@ Catch failures and vulnerabilities before they ship.
 [![Tests](https://github.com/LambdaTest/rook/actions/workflows/test-scripts.yml/badge.svg?branch=main)](https://github.com/LambdaTest/rook/actions/workflows/test-scripts.yml)
 [![License: Apache-2.0 for this repository; the rook CLI is proprietary](https://img.shields.io/badge/license-Apache--2.0-blue)](#license)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-brightgreen)
+[![Featured in Awesome AI Agents](https://img.shields.io/badge/Featured_in-Awesome_AI_Agents-2ea44f)](https://nipunaranasinghe.github.io/awesome-ai-agents/#security-governance?q=Rook)
 
 [Install](#install) · [Quick start](#quick-start) · [User guide](docs/user-guide/README.md) · [Samples](#sample-agents) · [Documentation](https://www.testmuai.com/support/docs/agent-assurance-overview/?utm_source=github&utm_medium=listing&utm_campaign=marketplace)
 
